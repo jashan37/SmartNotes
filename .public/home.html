@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartNotes - Home</title>
+    <link rel="stylesheet" href="./styles/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-title">SmartNotes</div>
+        <div class="nav-actions">
+            <a href="note.html" class="btn-primary">+ New Note</a>
+            <a href="profile.html" class="btn-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+            </a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="notes-header">
+            <h1>All Notes</h1>
+        </div>
+
+        <div class="notes-grid">
+            <div class="note-card" onclick="window.location.href='note.html'">
+                <div class="note-card-title">Ideas for new project</div>
+                <div class="note-card-preview">Need to integrate a completely new design system. Focusing on minimalism, glassmorphism, and Apple-like aesthetics. The core features will remain the same but...</div>
+                <div class="note-card-date">Today, 10:45 AM</div>
+            </div>
+
+            <div class="note-card" onclick="window.location.href='note.html'">
+                <div class="note-card-title">Grocery List</div>
+                <div class="note-card-preview">- Almond Milk
+- Eggs
+- Whole wheat bread
+- Avocados
+- Spinach
+- Chicken breast</div>
+                <div class="note-card-date">Yesterday</div>
+            </div>
+
+            <div class="note-card" onclick="window.location.href='note.html'">
+                <div class="note-card-title">Meeting Notes: Q3 Planning</div>
+                <div class="note-card-preview">Key takeaways:
+1. Focus on user retention and engagement metrics.
+2. Launch the new feature set by end of August.
+3. Marketing budget increase by 15% to support the launch...</div>
+                <div class="note-card-date">Oct 12, 2023</div>
+            </div>
+
+            <div class="note-card" onclick="window.location.href='note.html'">
+                <div class="note-card-title">Books to Read</div>
+                <div class="note-card-preview">1. The Design of Everyday Things
+2. Atomic Habits
+3. Deep Work
+4. 1984
+5. Sapiens: A Brief History of Humankind</div>
+                <div class="note-card-date">Sep 28, 2023</div>
+            </div>
+            
+            <div class="note-card" onclick="window.location.href='note.html'">
+                <div class="note-card-title">Workout Routine</div>
+                <div class="note-card-preview">Monday: Chest & Triceps
+Tuesday: Back & Biceps
+Wednesday: Rest
+Thursday: Legs & Shoulders
+Friday: Full Body HIIT...</div>
+                <div class="note-card-date">Sep 15, 2023</div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
