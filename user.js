@@ -1,5 +1,5 @@
 let users = []
-let user = {}
+let currUser = {}
 
 function validateUser(name, email, pass, cpass) {
     if (!name || !email || !pass || !cpass) {
@@ -10,9 +10,9 @@ function validateUser(name, email, pass, cpass) {
     if (!validateEmail(email))
         return false
 
-    const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+    const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&#.\-_])[A-Za-z\d@$!%*?&#.\-_]{8,}$/;
     if (!passwordRegex.test(pass)) {
-        alert("Password must be at least 8 characters long and contain at least one letter, one number, and one special character");
+        alert("Password must be at least 8 characters long and contain at least one letter, one number, and one special character.");
         return false;
     }
 
@@ -21,7 +21,7 @@ function validateUser(name, email, pass, cpass) {
         return false;
     }
 
-    return true
+    return true;
 }
 
 function validateEmail(email) {
@@ -30,41 +30,37 @@ function validateEmail(email) {
         alert("Please enter a valid email address.");
         return false;
     }
-    return true
+    return true;
 }
 
 function createUser(name, email, pass) {
     let user = {
         name: name,
         email: email,
-        pass:pass
+        pass: pass
     }
     users.push(user)
-    storeUser()
+    storeUsers()
 }
 
-function storeUser() {
+function storeUsers() {
     localStorage.setItem('users', JSON.stringify(users))
 }
 
-const loadUsers =()=> {
+function storeUser() {
+    localStorage.setItem('currUser', JSON.stringify(currUser))
+}
+
+const loadUsers = () => {
     const user = localStorage.getItem('users')
-    users = JSON.parse(user)
+    users = user ? JSON.parse(user) : []
 }
 
-// sign in
 function findUser(email) {
-    let u = undefined
-    for (i in users) {
-        if (email == users[i]['email'])
-            u = users[i]
-    }
-    return u
+    return users.find(u => u.email === email)
 }
-
 
 document.addEventListener("DOMContentLoaded", () => {
-    // sign up
     const name = document.getElementById("signup-name")
     const email = document.getElementById("signup-email")
     const password = document.getElementById("signup-password")
@@ -77,13 +73,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     loadUsers()
 
-
     if (submit) {
         submit.addEventListener('click', (e) => {
             e.preventDefault()
             if (validateUser(name.value, email.value, password.value, confirmPass.value)) {
-                if (findUser(email.value)) {
+                if (!findUser(email.value)) {
                     createUser(name.value, email.value, password.value)
+                    currUser = findUser(email.value)
+                    storeUser()
                     window.location.href = '/'
                 } else {
                     alert("Email already registered - Sign in")
@@ -92,19 +89,22 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         })
     }
+
     if (loginSubmit) {
         loginSubmit.addEventListener('click', (e) => {
             e.preventDefault()
             if (validateEmail(loginMail.value)) {
                 let user = findUser(loginMail.value);
                 if (user) {
-                    if (loginPass.value ==user['pass']) {
+                    if (loginPass.value === user.pass) {
+                        currUser = user
+                        storeUser()
                         window.location.href = '/'
                     } else {
                         alert("Invalid Password")
                     }
                 } else {
-                    alert("User not found Sign up")
+                    alert("User not found - Please Sign up")
                 }
             }
         })
