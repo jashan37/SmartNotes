@@ -3,6 +3,7 @@ const fs = require('fs')
 const { readFileSync } = fs
 
 const loginPage = readFileSync("./.public/login.html")
+const signup = readFileSync("./.public/signup.html")
 const css = readFileSync("./.public/styles/style.css")
 const home = readFileSync("./.public/home.html")
 const note = readFileSync("./.public/note.html")
@@ -16,6 +17,9 @@ server.on('request', (req, res) => {
     const url = req.url
     if (url == '/login') {
         res.write(loginPage)
+        res.end()
+    } else if (url == '/signup') {
+        res.write(signup)
         res.end()
     } else if (url == '/user.js') { 
         res.write(userJs)

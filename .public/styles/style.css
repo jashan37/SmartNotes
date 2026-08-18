@@ -183,14 +183,8 @@ button {
   border: 1px solid var(--border-color);
 }
 
-.auth-form-slider {
-  display: flex;
-  width: 200%;
-  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
 .auth-form {
-  width: 50%;
+  width: 100%;
   padding: 40px;
 }
 
@@ -209,14 +203,6 @@ button {
 .auth-subtitle {
   color: var(--text-secondary);
   font-size: 14px;
-}
-
-.auth-toggle-input {
-  display: none;
-}
-
-#show-signup:checked ~ .auth-container .auth-form-slider {
-  transform: translateX(-50%);
 }
 
 .auth-switch {
