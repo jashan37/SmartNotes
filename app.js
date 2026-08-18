@@ -1,48 +1,52 @@
 const http = require('http')
 const fs = require('fs')
-const { readFileSync } = fs
 
-const loginPage = readFileSync("./.public/login.html")
-const signup = readFileSync("./.public/signup.html")
-const css = readFileSync("./.public/styles/style.css")
-const home = readFileSync("./.public/home.html")
-const note = readFileSync("./.public/note.html")
-const profile = readFileSync("./.public/profile.html")
+const loginPage = fs.readFileSync("./.public/login.html")
+const signup = fs.readFileSync("./.public/signup.html")
+const home = fs.readFileSync("./.public/home.html")
+const note = fs.readFileSync("./.public/note.html")
+const profile = fs.readFileSync("./.public/profile.html")
+const css = fs.readFileSync("./.public/styles/style.css")
+const userJs = fs.readFileSync("./user.js")
+const homeJs = fs.readFileSync("./home.js")
+const noteJs = fs.readFileSync("./note.js")
 
-const userJs = readFileSync("./user.js")
-
-const server = http.createServer();
-
-server.on('request', (req, res) => {
+const server = http.createServer((req, res) => {
     const url = req.url
-    if (url == '/login') {
-        res.write(loginPage)
-        res.end()
-    } else if (url == '/signup') {
-        res.write(signup)
-        res.end()
-    } else if (url == '/user.js') { 
-        res.write(userJs)
-        res.end()
-    } else if (url == '/style.css') {
-        res.write(css)
-        res.end()
-    } else if (url == '/') {
-        res.write(home)
-        res.end()
-    } else if (url == '/note') {
-        res.write(note)
-        res.end()
-    }else if (url == '/profile') {
-        res.write(profile)
-        res.end()
-    }else {
-        res.end()
+
+    if (url === '/login') {
+        res.writeHead(200, { 'Content-Type': 'text/html' })
+        res.end(loginPage)
+    } else if (url === '/signup') {
+        res.writeHead(200, { 'Content-Type': 'text/html' })
+        res.end(signup)
+    } else if (url === '/') {
+        res.writeHead(200, { 'Content-Type': 'text/html' })
+        res.end(home)
+    } else if (url === '/note') {
+        res.writeHead(200, { 'Content-Type': 'text/html' })
+        res.end(note)
+    } else if (url === '/profile') {
+        res.writeHead(200, { 'Content-Type': 'text/html' })
+        res.end(profile)
+    } else if (url === '/style.css') {
+        res.writeHead(200, { 'Content-Type': 'text/css' })
+        res.end(css)
+    } else if (url === '/user.js') {
+        res.writeHead(200, { 'Content-Type': 'text/javascript' })
+        res.end(userJs)
+    } else if (url === '/home.js') {
+        res.writeHead(200, { 'Content-Type': 'text/javascript' })
+        res.end(homeJs)
+    } else if (url === '/note.js') {
+        res.writeHead(200, { 'Content-Type': 'text/javascript' })
+        res.end(noteJs)
+    } else {
+        res.writeHead(404)
+        res.end("404 Not Found")
     }
 })
 
-
-
 server.listen(5001, () => {
-    console.log("server listening on :5001...")
+    console.log("Server listening on http://localhost:5001...")
 })

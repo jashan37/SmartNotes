@@ -17,21 +17,14 @@
             <div class="nav-title" style="margin-left: 8px;">Note Editor</div>
         </div>
         <div class="nav-actions">
-            <button class="btn-primary" onclick="alert('Note Saved!')">Save Note</button>
+            <button id="saveNote" class="btn-primary" onclick="alert('Note Saved!')">Save Note</button>
         </div>
     </nav>
 
     <main class="editor-container">
-        <input type="text" class="editor-title" placeholder="Note Title..." value="Ideas for new project">
-        <textarea class="editor-content" placeholder="Start typing your note here...">Need to integrate a completely new design system. Focusing on minimalism, glassmorphism, and Apple-like aesthetics. The core features will remain the same but the visual language is getting a massive upgrade. 
-
-Things to consider:
-1. Native feeling interactions (smooth transitions, haptic-like visual feedback)
-2. Perfect typography hierarchy
-3. True dark mode support
-4. Subtle, contextual shadows rather than harsh drop shadows.
-
-Will update this list as we go.</textarea>
+        <input id="header" type="text" class="editor-title" placeholder="Note Title..." value="">
+        <textarea class="editor-content" placeholder="Start typing your note here..."></textarea>
     </main>
 </body>
+<script src="/note.js"></script>
 </html>
