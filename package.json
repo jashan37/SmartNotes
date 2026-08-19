@@ -10,7 +10,6 @@
     "app": "nodemon app.js"
   },
   "dependencies": {
-    "nodemon": "^3.1.14",
-    "validator": "^13.15.35"
+    "nodemon": "^3.1.14"
   }
 }

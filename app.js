@@ -10,6 +10,7 @@ const css = fs.readFileSync("./.public/styles/style.css")
 const userJs = fs.readFileSync("./user.js")
 const homeJs = fs.readFileSync("./home.js")
 const noteJs = fs.readFileSync("./note.js")
+const profileJs = fs.readFileSync("./profile.js")
 
 const server = http.createServer((req, res) => {
     const url = req.url
@@ -41,7 +42,10 @@ const server = http.createServer((req, res) => {
     } else if (url === '/note.js') {
         res.writeHead(200, { 'Content-Type': 'text/javascript' })
         res.end(noteJs)
-    } else {
+    } else if (url === '/profile.js') {
+        res.writeHead(200, { 'Content-Type': 'text/javascript' })
+        res.end(profileJs)
+    }else {
         res.writeHead(404)
         res.end("404 Not Found")
     }

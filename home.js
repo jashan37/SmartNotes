@@ -9,6 +9,7 @@ function getCurrUser() {
         window.location.href = "/login"
     }
 }
+getCurrUser()
 
 
 function loadNotes() {
@@ -40,16 +41,13 @@ function openNote(noteId) {
     let note = notes.find((note) => {
         return note.id === noteId
     })
-    if(note)
+    if (note)
         localStorage.setItem("currNote", JSON.stringify(note));
-    else
-        localStorage.setItem("currNote", {});
 }
 
 document.addEventListener("DOMContentLoaded", () => {
     const container = document.getElementsByClassName("container")[0]
     const addNewNote = document.getElementsByClassName("btn-primary")[0]
-    getCurrUser()
     loadNotes()
     renderNotes(container)
     addNewNote.addEventListener('click', (e) => {
