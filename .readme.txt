@@ -1,0 +1,56 @@
+# SmartNotes
+
+A simple notes app made with JavaScript.
+
+## Start the app
+
+```bash
+npm install
+npm run app
+```
+
+Open: http://localhost:5001
+
+## What it can do
+
+| Feature | What it does |
+| --- | --- |
+| Sign up | Creates a new account. |
+| Sign in | Opens the app for an existing user. |
+| Password check | Requires 8+ characters, a letter, number, and special character. |
+| Create note | Adds a note with a title and content. |
+| Edit note | Opens a note and saves changes. |
+| Delete note | Removes a note. |
+| My notes | Shows only the signed-in user's notes. |
+| Profile | Shows the user's name, email, and note count. |
+| Log out | Signs the user out. |
+| Dark mode | Switches between light and dark themes. |
+| Notifications | Shows messages for errors and actions. |
+| Dates | Shows when each note was saved. |
+
+## How data is saved
+
+This version uses browser **localStorage**.
+
+- Users and notes stay in the same browser.
+- Notes are not stored in a database yet.
+- Do not use real passwords: this is a learning project.
+
+## Main files
+
+| File | Purpose |
+| --- | --- |
+| `app.js` | Starts the server and opens pages. |
+| `user.js` | Sign up, sign in, and input checks. |
+| `home.js` | Displays, opens, and deletes notes. |
+| `note.js` | Creates and saves notes. |
+| `profile.js` | Shows profile details and logs out. |
+| `utils.js` | Notifications and dark mode. |
+
+## Pages
+
+- `/signup` - Create an account
+- `/login` - Sign in
+- `/` - View notes
+- `/note` - Create or edit a note
+- `/profile` - View profile
