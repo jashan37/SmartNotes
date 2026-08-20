@@ -31,14 +31,14 @@ function openNote(header, body) {
     }
 }
 
-function modifyNote(note) {
-    for (let i in notes) {
-        if (note.id == notes[i]['id']) {
-            notes[i].header = note.header,
-            notes[i].body = note.body,
-            notes[i].date = new Date().toLocaleString()
-        }
-    }
+function deleteCurrNote(noteId) {
+    loadNotes()
+    notes = notes.filter((note) => {
+        return note.id != noteId
+    })
+    currNote = null
+    localStorage.removeItem('currNote')
+    saveNotes()
 }
 
 function createNote(header, body) {
@@ -52,15 +52,15 @@ function createNote(header, body) {
         date: new Date().toLocaleString()
     }
     if (note.id == (currNote ? currNote.id : null)) {
-        console.log("Reachin")
-        modifyNote(note)
+        deleteCurrNote(currNote.id)
+        createNote(header, body)
     } else {
         notes.unshift(note)
     }
-    saveNote()
+    saveNotes()
 }
 
-function saveNote() {
+function saveNotes() {
     localStorage.setItem('notes', JSON.stringify(notes))
 }
 
@@ -74,7 +74,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (save) {
         save.addEventListener('click', (e) => {
             e.preventDefault()
-            createNote(header.value,body.value)
+            createNote(header.value, body.value)
+            window.location.href = '/'
         })
     }
 

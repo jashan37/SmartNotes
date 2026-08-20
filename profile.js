@@ -1,5 +1,6 @@
 let currUser = {}
 let currNote = {}
+let notes = []
 
 function getCurrUser() {
     currUser = localStorage.getItem('currUser')
@@ -11,6 +12,32 @@ function getCurrUser() {
 }
 getCurrUser()
 
+function loadNotes() {
+    notes = localStorage.getItem("notes")
+    notes = notes ? JSON.parse(notes) : {}
+    if (notes) {
+        notes.filter((note) => {
+           return note.user == currUser.email
+        })
+    }
+}
+
+function loadUserDetails() {
+    const profileAvatar = document.getElementsByClassName("profile-avatar")[0]
+    const profileName = document.getElementsByClassName("profile-name")[0]
+    const profileEmail = document.getElementsByClassName("profile-email")[0]
+    const profileStat = document.getElementsByClassName("stat-value")[0]
+    const profileStatLabel = document.getElementsByClassName("stat-label")[0]
+
+    profileAvatar.innerText = currUser.name[0]
+    profileName.innerText = currUser.name
+    profileEmail.innerText = currUser.email
+    profileStat.innerText = notes.length
+    if (notes.length == 1) {
+        profileStatLabel.innerText ="NOTE"
+    }
+}
+
 function logOut() {
     localStorage.removeItem('currUser')
     localStorage.removeItem('currNote')
@@ -19,6 +46,8 @@ function logOut() {
 
 document.addEventListener("DOMContentLoaded", () => {
     const logout = document.getElementsByClassName("btn-secondary btn-danger")[0]
+    loadNotes()
+    loadUserDetails()
     logout.addEventListener('click', (e) =>{
         e.preventDefault()
         logOut()

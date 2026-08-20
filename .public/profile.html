@@ -1,20 +1,39 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SmartNotes - Profile</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
     <nav class="navbar">
         <div class="nav-actions">
             <a href="/" class="btn-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
                 </svg>
             </a>
             <div class="nav-title" style="margin-left: 8px;">Profile</div>
+        </div>
+        <div class="nav-actions">
+            <button class="btn-icon theme-toggle" title="Toggle Dark Mode">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                </svg>
+            </button>
         </div>
     </nav>
 
@@ -26,25 +45,19 @@
 
             <div class="profile-stats">
                 <div class="stat-item">
-                    <span class="stat-value">124</span>
+                    <span class="stat-value">0</span>
                     <span class="stat-label">Notes</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-value">8</span>
-                    <span class="stat-label">Folders</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-value">2.4MB</span>
-                    <span class="stat-label">Storage</span>
                 </div>
             </div>
 
             <div class="profile-actions">
-                <button class="btn-secondary" onclick="alert('Settings modal would open here')">Edit Profile</button>
+                <button class="btn-secondary"
+                    onclick="showNotification('Settings modal would open here', 'success')">Edit Profile</button>
                 <button class="btn-secondary btn-danger">Log Out</button>
             </div>
         </div>
     </main>
 </body>
-<script src="/profile.js" ></script>
+<script src="/utils.js"></script>
+<script src="/profile.js"></script>
 </html>

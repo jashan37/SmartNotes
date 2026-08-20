@@ -1,9 +1,10 @@
+
 let users = []
 let currUser = {}
 
 function validateUser(name, email, pass, cpass) {
     if (!name || !email || !pass || !cpass) {
-        alert("Please fill in all fields.");
+        showNotification("All fields are required to proceed.", "error");
         return false;
     }
 
@@ -12,12 +13,12 @@ function validateUser(name, email, pass, cpass) {
 
     const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&#.\-_])[A-Za-z\d@$!%*?&#.\-_]{8,}$/;
     if (!passwordRegex.test(pass)) {
-        alert("Password must be at least 8 characters long and contain at least one letter, one number, and one special character.");
+        showNotification("Password must have 8+ chars, a letter, a number, and a special char.", "error");
         return false;
     }
 
     if (pass !== cpass) {
-        alert("Passwords do not match.");
+        showNotification("The passwords you entered do not match.", "error");
         return false;
     }
 
@@ -27,7 +28,7 @@ function validateUser(name, email, pass, cpass) {
 function validateEmail(email) {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-        alert("Please enter a valid email address.");
+        showNotification("Please provide a valid email format.", "error");
         return false;
     }
     return true;
@@ -83,8 +84,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     storeUser()
                     window.location.href = '/'
                 } else {
-                    alert("Email already registered - Sign in")
-                    window.location.href = '/login'
+                    showNotification("Email already registered. Please sign in.", "error");
+                    setTimeout(() => window.location.href = '/login', 1500);
                 }
             }
         })
@@ -101,10 +102,10 @@ document.addEventListener("DOMContentLoaded", () => {
                         storeUser()
                         window.location.href = '/'
                     } else {
-                        alert("Invalid Password")
+                        showNotification("The password entered is incorrect.", "error");
                     }
                 } else {
-                    alert("User not found - Please Sign up")
+                    showNotification("No account found with this email. Please sign up.", "error");
                 }
             }
         })
