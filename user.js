@@ -1,6 +1,8 @@
-
 let users = []
 let currUser = {}
+
+
+
 
 function validateUser(name, email, pass, cpass) {
     if (!name || !email || !pass || !cpass) {
@@ -62,6 +64,8 @@ function findUser(email) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+    if (currUser != {})
+        window.location.href = '/'
     const name = document.getElementById("signup-name")
     const email = document.getElementById("signup-email")
     const password = document.getElementById("signup-password")
