@@ -10,7 +10,6 @@ function getCurrUser() {
         window.location.href = "/login"
     }
 }
-getCurrUser()
 
 function loadNotes() {
     notes = localStorage.getItem("notes")
@@ -65,6 +64,7 @@ function saveNotes() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+    getCurrUser()
     const header = document.getElementById("header")
     const body = document.getElementsByClassName("editor-content")[0]
     const save = document.getElementById("saveNote")

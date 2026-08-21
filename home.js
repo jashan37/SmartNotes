@@ -9,7 +9,6 @@ function getCurrUser() {
         window.location.href = "/login"
     }
 }
-getCurrUser()
 
 
 function loadNotes() {
@@ -107,6 +106,7 @@ function openNote(noteId) {
 document.addEventListener("DOMContentLoaded", () => {
     const addNewNote = document.getElementsByClassName("btn-primary")[0]
     const profileIcon = document.getElementById("home-profile")
+    getCurrUser()
     loadNotes()
     renderNotes()
     profileIcon.innerText = currUser.name[0].toUpperCase()

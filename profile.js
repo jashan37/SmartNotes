@@ -10,7 +10,6 @@ function getCurrUser() {
         window.location.href = "/login"
     }
 }
-getCurrUser()
 
 function loadNotes() {
     notes = localStorage.getItem("notes")
@@ -49,6 +48,7 @@ function logOut() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+    getCurrUser()
     loadNotes()
     loadUserDetails()
     const logout = document.getElementsByClassName("btn-secondary btn-danger")[0]
