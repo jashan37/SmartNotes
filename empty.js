@@ -32,6 +32,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
     loadNotes()
-    if (notes)
+    if (notes && notes.length!=0)
          window.location.href = "/"
 })
