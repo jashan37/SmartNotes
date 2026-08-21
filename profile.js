@@ -10,13 +10,12 @@ function getCurrUser() {
         window.location.href = "/login"
     }
 }
-getCurrUser()
 
 function loadNotes() {
     notes = localStorage.getItem("notes")
     notes = notes ? JSON.parse(notes) : {}
     if (notes) {
-        notes.filter((note) => {
+        notes = notes.filter((note) => {
            return note.user == currUser.email
         })
     }
@@ -45,9 +44,10 @@ function logOut() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    const logout = document.getElementsByClassName("btn-secondary btn-danger")[0]
+    getCurrUser()
     loadNotes()
     loadUserDetails()
+    const logout = document.getElementsByClassName("btn-secondary btn-danger")[0]
     logout.addEventListener('click', (e) =>{
         e.preventDefault()
         logOut()

@@ -1,7 +1,14 @@
 let users = []
 let currUser = {}
 
-
+function getCurrUser() {
+    currUser = localStorage.getItem('currUser')
+    if (currUser) {
+        currUser = JSON.parse(currUser);
+        window.location.href = "/"
+    }
+}
+getCurrUser()
 
 
 function validateUser(name, email, pass, cpass) {
@@ -64,8 +71,6 @@ function findUser(email) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    if (currUser != {})
-        window.location.href = '/'
     const name = document.getElementById("signup-name")
     const email = document.getElementById("signup-email")
     const password = document.getElementById("signup-password")
