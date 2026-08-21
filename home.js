@@ -108,7 +108,7 @@ function openNote(noteId) {
 document.addEventListener("DOMContentLoaded", () => {
     const addNewNote = document.getElementsByClassName("btn-primary")[0]
     const profileIcon = document.getElementById("home-profile")
-    if(!getCurrUser) return
+    if(!getCurrUser()) return
     loadNotes()
     renderNotes()
     profileIcon.innerText = currUser.name[0].toUpperCase()

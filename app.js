@@ -1,6 +1,8 @@
 const http = require('http')
 const fs = require('fs')
 
+let port = 5001
+
 const loginPage = fs.readFileSync("./.public/login.html")
 const signup = fs.readFileSync("./.public/signup.html")
 const home = fs.readFileSync("./.public/home.html")
@@ -13,6 +15,7 @@ const homeJs = fs.readFileSync("./home.js")
 const noteJs = fs.readFileSync("./note.js")
 const profileJs = fs.readFileSync("./profile.js")
 const utilsJs = fs.readFileSync("./utils.js")
+
 
 const server = http.createServer((req, res) => {
     const url = req.url
@@ -59,6 +62,6 @@ const server = http.createServer((req, res) => {
     }
 })
 
-server.listen(5001, () => {
-    console.log("Server listening on http://localhost:5001...")
+server.listen(port, () => {
+    console.log(`Server listening on http://localhost:${port}...`)
 })

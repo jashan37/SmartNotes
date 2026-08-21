@@ -14,12 +14,13 @@ function getCurrUser() {
 
 function loadNotes() {
     notes = localStorage.getItem("notes")
-    notes = notes ? JSON.parse(notes) : {}
+    notes = notes ? JSON.parse(notes) : null
     if (notes) {
         notes.filter((note) => {
            return note.user == currUser.email
         })
-    }
+    } else
+        notes = []
 }
 
 function openNote(header, body) {
