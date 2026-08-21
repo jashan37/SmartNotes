@@ -1,4 +1,5 @@
 let currUser = null
+let notes = null
 
 function getCurrUser() {
     currUser = localStorage.getItem('currUser')
@@ -11,6 +12,18 @@ function getCurrUser() {
     }
 }
 
+
+function loadNotes() {
+    notes = localStorage.getItem("notes")
+    notes = notes ? JSON.parse(notes) : null
+    if (notes) {
+        notes = notes.filter((note) => {
+           return note.user == currUser.email
+        })
+    }
+}
+
+
 document.addEventListener("DOMContentLoaded", () => {
     if (getCurrUser()) {
         const profileIcon = document.getElementById("home-profile")
@@ -18,4 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
             profileIcon.innerText = currUser.name[0].toUpperCase()
         }
     }
+    loadNotes()
+    if (notes)
+         window.location.href = "/"
 })
