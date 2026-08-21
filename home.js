@@ -1,5 +1,5 @@
-let notes = {}
-let currUser = {}
+let notes = null
+let currUser = null
 
 function getCurrUser() {
     currUser = localStorage.getItem('currUser')
@@ -14,10 +14,10 @@ getCurrUser()
 
 function loadNotes() {
     notes = localStorage.getItem("notes")
-    notes = notes ? JSON.parse(notes) : {}
+    notes = notes ? JSON.parse(notes) : null
     if (notes) {
         notes = notes.filter((note) => {
-           return note.user === currUser.email
+           return note.user == currUser.email
         })
     }
 }

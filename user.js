@@ -1,5 +1,5 @@
-let users = []
-let currUser = {}
+let users = null
+let currUser = null
 
 function getCurrUser() {
     currUser = localStorage.getItem('currUser')

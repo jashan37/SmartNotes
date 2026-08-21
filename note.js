@@ -1,5 +1,5 @@
-let notes = []
-let currNote = {}
+let notes = null
+let currNote = null
 
 
 function getCurrUser() {

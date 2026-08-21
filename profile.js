@@ -1,6 +1,6 @@
-let currUser = {}
-let currNote = {}
-let notes = []
+let currUser = null
+let currNote = null
+let notes = null
 
 function getCurrUser() {
     currUser = localStorage.getItem('currUser')
@@ -14,7 +14,7 @@ getCurrUser()
 
 function loadNotes() {
     notes = localStorage.getItem("notes")
-    notes = notes ? JSON.parse(notes) : {}
+    notes = notes ? JSON.parse(notes) : null
     if (notes) {
         notes = notes.filter((note) => {
            return note.user == currUser.email
@@ -32,9 +32,13 @@ function loadUserDetails() {
     profileAvatar.innerText = currUser.name[0].toUpperCase()
     profileName.innerText = currUser.name
     profileEmail.innerText = currUser.email
-    profileStat.innerText = notes.length
-    if (notes.length == 1) {
-        profileStatLabel.innerText ="NOTE"
+    if (notes) {
+        profileStat.innerText = notes.length
+        if (notes.length == 1) {
+            profileStatLabel.innerText = "NOTE"
+        }
+    } else {
+        profileStatLabel.innerText = 0
     }
 }
 
