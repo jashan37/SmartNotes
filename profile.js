@@ -10,6 +10,7 @@ function getCurrUser() {
         window.location.href = "/login"
     }
 }
+getCurrUser()
 
 function loadNotes() {
     notes = localStorage.getItem("notes")
@@ -28,7 +29,7 @@ function loadUserDetails() {
     const profileStat = document.getElementsByClassName("stat-value")[0]
     const profileStatLabel = document.getElementsByClassName("stat-label")[0]
 
-    profileAvatar.innerText = currUser.name[0]
+    profileAvatar.innerText = currUser.name[0].toUpperCase()
     profileName.innerText = currUser.name
     profileEmail.innerText = currUser.email
     profileStat.innerText = notes.length
@@ -44,7 +45,6 @@ function logOut() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    getCurrUser()
     loadNotes()
     loadUserDetails()
     const logout = document.getElementsByClassName("btn-secondary btn-danger")[0]
