@@ -6,8 +6,10 @@ function getCurrUser() {
     currUser = localStorage.getItem('currUser')
     if (currUser) {
         currUser = JSON.parse(currUser);
+        return true
     } else {
         window.location.href = "/login"
+        return false
     }
 }
 
@@ -48,7 +50,7 @@ function logOut() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    getCurrUser()
+    if(!getCurrUser()) return
     loadNotes()
     loadUserDetails()
     const logout = document.getElementsByClassName("btn-secondary btn-danger")[0]

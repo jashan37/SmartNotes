@@ -1,13 +1,14 @@
 let notes = null
 let currNote = null
 
-
 function getCurrUser() {
     currUser = localStorage.getItem('currUser')
     if (currUser) {
         currUser = JSON.parse(currUser);
+        return true
     } else {
         window.location.href = "/login"
+        return false
     }
 }
 
@@ -64,7 +65,7 @@ function saveNotes() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    getCurrUser()
+    if(!getCurrUser()) return
     const header = document.getElementById("header")
     const body = document.getElementsByClassName("editor-content")[0]
     const save = document.getElementById("saveNote")

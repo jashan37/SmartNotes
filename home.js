@@ -5,8 +5,10 @@ function getCurrUser() {
     currUser = localStorage.getItem('currUser')
     if (currUser) {
         currUser = JSON.parse(currUser);
+        return true
     } else {
         window.location.href = "/login"
+        return false
     }
 }
 
@@ -106,7 +108,7 @@ function openNote(noteId) {
 document.addEventListener("DOMContentLoaded", () => {
     const addNewNote = document.getElementsByClassName("btn-primary")[0]
     const profileIcon = document.getElementById("home-profile")
-    getCurrUser()
+    if(!getCurrUser) return
     loadNotes()
     renderNotes()
     profileIcon.innerText = currUser.name[0].toUpperCase()
