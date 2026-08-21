@@ -8,7 +8,6 @@ function getCurrUser() {
         window.location.href = "/"
     }
 }
-getCurrUser()
 
 
 function validateUser(name, email, pass, cpass) {
@@ -81,6 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const loginPass = document.getElementById("login-password")
     const loginSubmit = document.getElementById("loginSubmit")
 
+    getCurrUser()
     loadUsers()
 
     if (submit) {

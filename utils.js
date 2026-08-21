@@ -55,15 +55,6 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.classList.add('dark-mode');
     }
     updateThemeIcons(isDark);
-
-    let currentUser = localStorage.getItem('currUser')
-    if (currentUser)
-        currentUser = JSON.parse(currentUser)
-    const profileIcon = document.getElementById("home-profile")
-    if (profileIcon && currentUser) {
-        profileIcon.innerText = currentUser.name[0].toUpperCase()
-    }
-    
     const themeToggles = document.querySelectorAll('.theme-toggle');
     themeToggles.forEach(btn => {
         btn.addEventListener('click', toggleDarkMode);

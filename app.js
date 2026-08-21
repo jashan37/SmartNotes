@@ -14,6 +14,7 @@ const userJs = fs.readFileSync("./user.js")
 const homeJs = fs.readFileSync("./home.js")
 const noteJs = fs.readFileSync("./note.js")
 const profileJs = fs.readFileSync("./profile.js")
+const emptyJs = fs.readFileSync("./empty.js")
 const utilsJs = fs.readFileSync("./utils.js")
 
 
@@ -56,6 +57,9 @@ const server = http.createServer((req, res) => {
     } else if (url === '/utils.js') {
         res.writeHead(200, { 'Content-Type': 'text/javascript' })
         res.end(utilsJs)
+    } else if (url === '/empty.js') {
+        res.writeHead(200, { 'Content-Type': 'text/javascript' })
+        res.end(emptyJs)
     } else {
         res.writeHead(404)
         res.end("404 Not Found")
