@@ -8,7 +8,7 @@ function getCurrUser() {
         currUser = JSON.parse(currUser);
         return true
     } else {
-        window.location.href = "/login"
+        window.location.href = "/signin"
         return false
     }
 }
@@ -46,7 +46,7 @@ function loadUserDetails() {
 function logOut() {
     localStorage.removeItem('currUser')
     localStorage.removeItem('currNote')
-    window.location.href = '/login'
+    window.location.href = '/signin'
 }
 
 document.addEventListener("DOMContentLoaded", () => {

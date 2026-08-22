@@ -7,7 +7,7 @@ function getCurrUser() {
         currUser = JSON.parse(currUser);
         return true
     } else {
-        window.location.href = "/login"
+        window.location.href = "/signin"
         return false
     }
 }
@@ -83,6 +83,7 @@ function renderNotes() {
 
 
 function saveNotes() {
+    
     localStorage.setItem('notes', JSON.stringify(notes))
 }
 

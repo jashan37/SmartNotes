@@ -94,7 +94,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     window.location.href = '/'
                 } else {
                     showNotification("Email already registered. Please sign in.", "error");
-                    setTimeout(() => window.location.href = '/login', 1500);
+                    setTimeout(() => window.location.href = '/signin', 1500);
                 }
             }
         })
