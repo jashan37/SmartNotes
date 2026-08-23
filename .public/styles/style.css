@@ -48,8 +48,13 @@ body {
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 a {
@@ -116,7 +121,7 @@ button {
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   border-bottom: 1px solid var(--border-color);
-  box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
 }
 
 .nav-title {
@@ -141,8 +146,15 @@ button {
 }
 
 @keyframes slideUp {
-  from { transform: translateY(20px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 /* Forms & Inputs */
@@ -202,8 +214,15 @@ button {
 }
 
 @keyframes scaleIn {
-  from { transform: scale(0.95); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+  from {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 .auth-form {
@@ -282,11 +301,25 @@ button {
   animation: slideUp 0.5s ease backwards;
 }
 
-.note-card:nth-child(2) { animation-delay: 0.1s; }
-.note-card:nth-child(3) { animation-delay: 0.2s; }
-.note-card:nth-child(4) { animation-delay: 0.3s; }
-.note-card:nth-child(5) { animation-delay: 0.4s; }
-.note-card:nth-child(6) { animation-delay: 0.5s; }
+.note-card:nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+.note-card:nth-child(3) {
+  animation-delay: 0.2s;
+}
+
+.note-card:nth-child(4) {
+  animation-delay: 0.3s;
+}
+
+.note-card:nth-child(5) {
+  animation-delay: 0.4s;
+}
+
+.note-card:nth-child(6) {
+  animation-delay: 0.5s;
+}
 
 .note-card:hover {
   transform: translateY(-8px);
@@ -484,17 +517,17 @@ body.dark-mode .note-card-date {
 }
 
 .notification {
-  background: var(--card-bg);
-  border-left: 4px solid var(--accent-color);
-  color: var(--text-primary);
-  padding: 16px 24px;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  color: #111827;
+  padding: 14px 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   font-size: 14px;
   font-weight: 500;
   transform: translateX(120%);
   opacity: 0;
-  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.3s ease;
   pointer-events: auto;
   max-width: 320px;
 }
@@ -504,9 +537,8 @@ body.dark-mode .note-card-date {
   opacity: 1;
 }
 
-.notification.error {
-  border-left-color: #ef4444;
-}
-.notification.success {
-  border-left-color: #10b981;
+body.dark-mode .notification {
+  background: #1f2937;
+  border-color: #374151;
+  color: #f9fafb;
 }
