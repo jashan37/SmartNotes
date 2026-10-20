@@ -36,6 +36,12 @@ export function createApp() {
 
   // In production the same server also serves the built React app.
   if (env.isProduction && existsSync(clientDist)) {
+    // Built scripts and styles have a content hash in their names (index-DCbVNLnT.js), so a new
+    // version always gets a new name: browsers can keep them for a year without asking again,
+    // which makes reloads much faster. A missing one is a 404, never the web page.
+    app.use('/assets', express.static(path.join(clientDist, 'assets'), { immutable: true, maxAge: '1y' }));
+    app.use('/assets', notFound);
+    // Everything else (index.html, icons, manifest) is checked on each visit, so a deploy shows up at once.
     app.use(express.static(clientDist));
     app.get('/{*splat}', (req, res) => res.sendFile(path.join(clientDist, 'index.html')));
   }

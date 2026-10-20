@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { SIGNED_OUT_EVENT, authApi } from '../api/notes.js';
+import { rememberSignedIn } from '../api/prefetch.js';
 
 const AuthContext = createContext(null);
 
@@ -7,8 +8,14 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [state, setState] = useState({ status: 'loading', user: null, usage: null });
 
-  const apply = (data) => setState({ status: 'signed-in', user: data.user, usage: data.usage });
-  const signedOut = () => setState({ status: 'signed-out', user: null, usage: null });
+  const apply = (data) => {
+    rememberSignedIn(true);
+    setState({ status: 'signed-in', user: data.user, usage: data.usage });
+  };
+  const signedOut = () => {
+    rememberSignedIn(false);
+    setState({ status: 'signed-out', user: null, usage: null });
+  };
 
   useEffect(() => {
     authApi

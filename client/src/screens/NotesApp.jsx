@@ -1,6 +1,7 @@
 import { SquarePen } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { notesApi, summaryFromNote } from '../api/notes.js';
+import { takePrefetched } from '../api/prefetch.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import Logo from '../components/Logo.jsx';
@@ -78,7 +79,7 @@ export default function NotesApp({ noteId }) {
     let cancelled = false;
     const timer = setTimeout(
       () =>
-        notesApi.list({ q: query }).then(
+        ((query ? null : takePrefetched('list')) ?? notesApi.list({ q: query })).then(
           (list) => !cancelled && setNotes(list),
           (err) => !cancelled && setActionError(err.message),
         ),
@@ -104,7 +105,7 @@ export default function NotesApp({ noteId }) {
     if (note?.id === noteId) return undefined;
     let cancelled = false;
     setNoteError(null);
-    notesApi.get(noteId).then(
+    (takePrefetched(`note:${noteId}`) ?? notesApi.get(noteId)).then(
       (loaded) => !cancelled && setNote(loaded),
       (err) => {
         if (cancelled) return;
