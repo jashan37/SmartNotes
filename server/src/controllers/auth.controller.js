@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import { User } from '../models/user.model.js';
 import { aiUsageOf, storageUsageOf } from '../services/usage.js';
 import { ApiError } from '../utils/ApiError.js';
+import { logger } from '../utils/logger.js';
 import { clearSessionCookie, setSessionCookie } from '../utils/session.js';
 
 // Compared against when an email isn't registered, so a wrong email takes as long as a wrong
@@ -41,6 +42,13 @@ export async function login(req, res) {
 
   setSessionCookie(res, user._id);
   res.json({ success: true, data: await accountData(user) });
+
+  // Re-hash with the current work factor after answering, so this sign-in isn't slowed down.
+  if (user.needsRehash()) {
+    User.hashPassword(password)
+      .then((passwordHash) => User.updateOne({ _id: user._id }, { passwordHash }))
+      .catch((err) => logger.warn(`Could not upgrade a password hash: ${err.message}`));
+  }
 }
 
 // POST /api/auth/logout

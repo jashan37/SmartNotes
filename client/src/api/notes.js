@@ -107,7 +107,8 @@ export const authApi = {
     return (await request('/api/auth/register', { method: 'POST', body: { name, email, password } })).data;
   },
   async logout() {
-    await request('/api/auth/logout', { method: 'POST' });
+    // keepalive: finishes even if the page is closed right after signing out.
+    await request('/api/auth/logout', { method: 'POST', keepalive: true });
   },
 };
 

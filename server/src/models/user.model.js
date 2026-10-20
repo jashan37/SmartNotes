@@ -1,7 +1,9 @@
 import bcrypt from 'bcrypt';
 import mongoose from 'mongoose';
 
-const BCRYPT_ROUNDS = 12;
+// bcrypt work factor: each +1 doubles the time. 10 keeps sign-in quick on a small free server
+// while staying within OWASP's guidance; hashes made with another factor are upgraded at sign-in.
+const BCRYPT_ROUNDS = 10;
 
 const userSchema = new mongoose.Schema(
   {
@@ -36,6 +38,11 @@ userSchema.statics.hashPassword = (password) => bcrypt.hash(password, BCRYPT_ROU
 
 userSchema.methods.checkPassword = function checkPassword(password) {
   return bcrypt.compare(password, this.passwordHash);
+};
+
+// True when the stored hash was made with a different work factor.
+userSchema.methods.needsRehash = function needsRehash() {
+  return bcrypt.getRounds(this.passwordHash) !== BCRYPT_ROUNDS;
 };
 
 export const User = mongoose.model('User', userSchema);

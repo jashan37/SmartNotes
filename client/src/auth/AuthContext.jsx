@@ -22,9 +22,10 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (email, password) => apply(await authApi.login(email, password)), []);
   const register = useCallback(async (name, email, password) => apply(await authApi.register(name, email, password)), []);
-  const logout = useCallback(async () => {
-    await authApi.logout().catch(() => {});
+  // Shows the signed-out app at once; the server clears the session cookie in the background.
+  const logout = useCallback(() => {
     signedOut();
+    return authApi.logout().catch(() => {});
   }, []);
 
   // Refreshes the usage numbers (after an AI request or an upload).

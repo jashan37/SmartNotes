@@ -67,7 +67,7 @@ function NoteRow({ note, selected, onSelect }) {
 }
 
 // The notes list: brand, new note, search, grouped notes and the account menu.
-export default function Sidebar({ notes, selectedId, query, onQueryChange, onSelect, onNewNote, busy, style }) {
+export default function Sidebar({ notes, selectedId, query, onQueryChange, onSelect, onNewNote, busy, onBeforeSignOut, style }) {
   const searching = query.trim().length > 0;
   const groups = notes ? groupNotes(notes, searching) : [];
 
@@ -120,7 +120,7 @@ export default function Sidebar({ notes, selectedId, query, onQueryChange, onSel
         <span className="note-count">
           {notes ? `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}` : ''}
         </span>
-        <AccountMenu />
+        <AccountMenu onBeforeSignOut={onBeforeSignOut} />
       </footer>
     </aside>
   );

@@ -251,6 +251,7 @@ export default function NotesApp({ noteId }) {
           onSelect={selectNote}
           onNewNote={newNote}
           busy={busy || aiBusy}
+          onBeforeSignOut={autosave.flush}
           style={isPhone ? undefined : { width: sidebarWidth }}
         />
       )}

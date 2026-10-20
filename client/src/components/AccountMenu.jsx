@@ -31,7 +31,7 @@ function Meter({ label, used, limit, detail }) {
 }
 
 // The account button at the bottom of the sidebar: name, usage and sign-out.
-export default function AccountMenu() {
+export default function AccountMenu({ onBeforeSignOut }) {
   const { user, usage, logout, refresh } = useAuth();
   const [open, setOpen] = useState(false);
   const anchorRef = useRef(null);
@@ -41,10 +41,12 @@ export default function AccountMenu() {
     setOpen((value) => !value);
   };
 
-  // Leave the note first (so pending edits save), then sign out to the home page.
+  // Save any edits still waiting (usually none), then sign out to the home page right away.
   const signOut = async () => {
+    setOpen(false);
+    await onBeforeSignOut?.();
     navigate('/', { replace: true });
-    await logout();
+    logout();
   };
 
   const ai = usage?.ai;
