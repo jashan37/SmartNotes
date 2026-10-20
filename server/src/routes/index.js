@@ -1,7 +1,9 @@
 import { Router } from 'express';
-import { isAiConfigured } from '../ai/agent.js';
+import { isAiConfigured } from '../ai/gemini.js';
 import { isDBConnected } from '../config/db.js';
+import mediaRoutes from './media.routes.js';
 import noteRoutes from './note.routes.js';
+import uploadRoutes from './upload.routes.js';
 
 const router = Router();
 
@@ -20,5 +22,7 @@ router.get('/health', (req, res) => {
 });
 
 router.use('/notes', noteRoutes);
+router.use('/uploads', uploadRoutes);
+router.use('/ai', mediaRoutes);
 
 export default router;

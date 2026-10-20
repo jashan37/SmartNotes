@@ -1,5 +1,5 @@
-import { AgentError, isAiConfigured, runAgentTurn } from '../ai/agent.js';
-import { env } from '../config/env.js';
+import { AgentError, runAgentTurn } from '../ai/agent.js';
+import { describeGeminiError, isAiConfigured } from '../ai/gemini.js';
 import { AiConversation } from '../models/aiConversation.model.js';
 import { Note } from '../models/note.model.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -8,24 +8,8 @@ import { logger } from '../utils/logger.js';
 // Notes the AI is working on right now: one AI turn per note at a time.
 const activeNotes = new Set();
 
-// A short, user-facing explanation for errors from the Gemini API (by HTTP status).
 function describeAiError(err) {
-  if (err instanceof AgentError) return err.message;
-  switch (err.status) {
-    case 400:
-      return `The AI request was rejected: ${err.message}`;
-    case 401:
-    case 403:
-      return 'The AI key was rejected. Check GEMINI_API_KEY in server/.env.';
-    case 404:
-      return `The AI model "${env.AI_MODEL}" isn't available for this key. Set AI_MODEL in server/.env.`;
-    case 429:
-      return 'The AI usage limit for this key was reached. Wait a minute (or check your Gemini plan) and try again.';
-    default:
-      if (err.status >= 500) return 'The AI service had a problem. Try again shortly.';
-      if (err.name === 'TimeoutError') return 'The AI took too long to answer. Try again.';
-      return "Couldn't reach the AI service. Check your internet connection.";
-  }
+  return err instanceof AgentError ? err.message : describeGeminiError(err);
 }
 
 // GET /api/notes/:id/ai

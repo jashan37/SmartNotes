@@ -1,13 +1,11 @@
-import { GoogleGenAI } from '@google/genai';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { env } from '../config/env.js';
+import { createInteraction } from './gemini.js';
 import { NoteDocument } from './noteDocument.js';
 import { SYSTEM_PROMPT } from './prompt.js';
-import { EDIT_TOOL_NAMES, TOOLS, runTool } from './tools.js';
+import { EDIT_TOOL_NAMES, getTools, runTool } from './tools.js';
 
 const MAX_STEPS = 20; // model calls per user message, so a confused turn can't loop forever
-const REQUEST_TIMEOUT_MS = 180_000;
-const RETRY_DELAYS_S = [10, 20, 40];
 
 // Gemini sends a tool's arguments in one piece, so edits are replayed into the note
 // over a short time: the user sees the AI "write" instead of the note jumping.
@@ -15,17 +13,6 @@ const REVEAL_FRAME_MS = 45;
 const REVEAL_MS_PER_CHAR = 2.5;
 const REVEAL_MIN_MS = 400;
 const REVEAL_MAX_MS = 3500;
-
-let client = null;
-
-export function isAiConfigured() {
-  return Boolean(env.GEMINI_API_KEY);
-}
-
-function getClient() {
-  client ??= new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
-  return client;
-}
 
 // Thrown for problems the user should see in the chat panel.
 export class AgentError extends Error {}
@@ -46,39 +33,26 @@ function parseArguments(raw) {
   }
 }
 
-// The free Gemini tier allows only a few requests per minute, and one AI message can need
-// several. When Google says "too many requests", wait and try again instead of failing.
-// (Errors only happen here before any output was streamed, so a retry never repeats text.)
-async function createWithRetry(params, { emit, signal }) {
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      return await getClient().interactions.create(params, { signal, timeout_ms: REQUEST_TIMEOUT_MS });
-    } catch (err) {
-      const retryable = err.status === 429 || err.status === 500 || err.status === 503;
-      if (!retryable || attempt >= RETRY_DELAYS_S.length || signal.aborted) throw err;
-      const seconds = RETRY_DELAYS_S[attempt];
-      emit('status', { text: `The AI is busy. Trying again in ${seconds} seconds…` });
-      await sleep(seconds * 1000, undefined, { signal });
-    }
-  }
-}
-
 /**
  * One model call. Streams text and status to the browser and resolves with
  * { id, status, text, calls: [{ id, name, args }] }.
  */
 async function streamStep({ input, previousId, emit, signal }) {
-  const stream = await createWithRetry(
+  // Rate-limit retries happen before any output is streamed, so a retry never repeats text.
+  const stream = await createInteraction(
     {
       model: env.AI_MODEL,
       system_instruction: SYSTEM_PROMPT,
       input,
-      tools: TOOLS,
+      tools: getTools(),
       generation_config: { thinking_level: env.AI_THINKING, thinking_summaries: 'auto' },
       ...(previousId && { previous_interaction_id: previousId }),
       stream: true,
     },
-    { emit, signal },
+    {
+      signal,
+      onRetry: (seconds) => emit('status', { text: `The AI is busy. Trying again in ${seconds} seconds…` }),
+    },
   );
 
   let id = null;

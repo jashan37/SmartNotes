@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { diffStats } from './diff.js';
+import { canGenerateImages, findWikipediaImage, generateImage } from './images.js';
 import { ToolError } from './noteDocument.js';
 import { readWebpage, searchWikipedia } from './web.js';
 
 const MAX_HTML = 500_000;
 
 // Function declarations Gemini can call. They all run on this server.
-export const TOOLS = [
+const BASE_TOOLS = [
   {
     type: 'function',
     name: 'view_note',
@@ -72,7 +73,35 @@ export const TOOLS = [
       required: ['url'],
     },
   },
+  {
+    type: 'function',
+    name: 'find_image',
+    description:
+      'Finds a real, freely licensed photo or illustration on Wikipedia for a topic (a place, person, animal, object, landmark, artwork or scientific subject) and returns its address for an <img> tag, with a credit. Use it when a picture would genuinely help the note; not for abstract ideas.',
+    parameters: {
+      type: 'object',
+      properties: { topic: { type: 'string', description: 'The subject to picture, in one to four words, e.g. "Eiffel Tower".' } },
+      required: ['topic'],
+    },
+  },
 ];
+
+const GENERATE_IMAGE_TOOL = {
+  type: 'function',
+  name: 'generate_image',
+  description:
+    'Creates a new illustration from a description and returns its address for an <img> tag. Use it for things no photo exists of: concept illustrations, scenes, icons. Prefer find_image for real places, people and objects.',
+  parameters: {
+    type: 'object',
+    properties: { prompt: { type: 'string', description: 'A detailed description of the image to create. No text in the image.' } },
+    required: ['prompt'],
+  },
+};
+
+// generate_image is only offered when an image model is configured (it needs a paid Gemini plan).
+export function getTools() {
+  return canGenerateImages() ? [...BASE_TOOLS, GENERATE_IMAGE_TOOL] : BASE_TOOLS;
+}
 
 export const EDIT_TOOL_NAMES = new Set(['edit_note', 'append_to_note', 'write_note']);
 
@@ -84,6 +113,8 @@ const inputSchemas = {
   write_note: z.object({ html: z.string().min(1).max(MAX_HTML) }),
   web_search: z.object({ query: z.string().trim().min(1).max(200) }),
   read_webpage: z.object({ url: z.string().trim().url().max(2000) }),
+  find_image: z.object({ topic: z.string().trim().min(1).max(200) }),
+  generate_image: z.object({ prompt: z.string().trim().min(3).max(2000) }),
 };
 
 /**
@@ -139,6 +170,25 @@ export async function runTool(call, { doc, transcript, emit, signal }) {
         return { output: `Title: ${page.title}\nURL: ${page.url}\n\n${page.text || '(The page has no readable text.)'}` };
       }
 
+      case 'find_image': {
+        emit('status', { text: `Looking for a picture of ${input.topic}…` });
+        const image = await findWikipediaImage(input.topic, signal);
+        transcript.push({ type: 'image', source: 'wikipedia', title: image.alt, url: image.pageUrl });
+        emit('image', { id: call.id, source: 'wikipedia', title: image.alt, url: image.pageUrl });
+        return {
+          output: `Image ready. Use exactly: <img src="${image.src}" alt="${image.alt}"> and credit it below with <p><em>Image: <a href="${image.pageUrl}">${image.credit}</a></em></p>`,
+        };
+      }
+
+      case 'generate_image': {
+        if (!canGenerateImages()) return { output: 'Image generation is not available.', isError: true };
+        emit('status', { text: 'Creating an image…' });
+        const image = await generateImage(input.prompt, signal);
+        transcript.push({ type: 'image', source: 'generated', title: input.prompt.slice(0, 80) });
+        emit('image', { id: call.id, source: 'generated', title: input.prompt.slice(0, 80) });
+        return { output: `Image ready. Use exactly: <img src="${image.src}" alt="${image.alt.replace(/"/g, '&quot;')}">` };
+      }
+
       default:
         return { output: `Unknown tool: ${call.name}`, isError: true };
     }
@@ -149,7 +199,7 @@ export async function runTool(call, { doc, transcript, emit, signal }) {
       return { output: err.message, isError: true };
     }
     // Network trouble while researching is reported to the AI, which can try another source.
-    if (call.name === 'web_search' || call.name === 'read_webpage') {
+    if (['web_search', 'read_webpage', 'find_image', 'generate_image'].includes(call.name)) {
       return { output: `Could not complete the request: ${err.message}`, isError: true };
     }
     throw err;

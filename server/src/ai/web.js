@@ -98,7 +98,7 @@ async function readLimited(response) {
     }
     chunks.push(value);
   }
-  return Buffer.concat(chunks).toString('utf8');
+  return Buffer.concat(chunks);
 }
 
 const withTimeout = (signal) => AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]);
@@ -129,15 +129,13 @@ export async function searchWikipedia(query, signal) {
   }));
 }
 
-// Downloads a public web page and returns { url, title, text }.
-export async function readWebpage(rawUrl, signal) {
+// Fetches a public URL, following redirects by hand so every hop is checked against private addresses.
+async function fetchPublic(rawUrl, signal, accept) {
   let url = await assertPublicUrl(rawUrl);
-
-  // Follow redirects by hand so every hop is checked against private addresses.
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     const response = await fetch(url, {
       redirect: 'manual',
-      headers: { 'User-Agent': USER_AGENT, Accept: 'text/html,text/plain;q=0.9,*/*;q=0.5' },
+      headers: { 'User-Agent': USER_AGENT, Accept: accept },
       signal: withTimeout(signal),
     });
 
@@ -146,17 +144,29 @@ export async function readWebpage(rawUrl, signal) {
       url = await assertPublicUrl(new URL(location, url).href);
       continue;
     }
-    if (!response.ok) throw new ToolError(`The page returned HTTP ${response.status}.`);
-
-    const type = response.headers.get('content-type') ?? '';
-    if (!/text\/|json|xml/.test(type)) throw new ToolError(`Can't read this kind of file (${type || 'unknown type'}).`);
-
-    const body = await readLimited(response);
-    const isHtml = /html|xml/.test(type);
-    const title = isHtml ? decodeEntities(body.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '').trim() : '';
-    const text = (isHtml ? htmlToText(mainContent(body)) : body.trim()).slice(0, MAX_PAGE_TEXT);
-
-    return { url: url.href, title: title || url.hostname, text };
+    if (!response.ok) throw new ToolError(`The address returned HTTP ${response.status}.`);
+    return { response, url };
   }
-  throw new ToolError('The page redirected too many times.');
+  throw new ToolError('The address redirected too many times.');
+}
+
+// Downloads a public file (used for images). Resolves with { buffer, url }.
+export async function fetchPublicFile(rawUrl, signal) {
+  const { response, url } = await fetchPublic(rawUrl, signal, 'image/*,*/*;q=0.5');
+  return { buffer: await readLimited(response), url: url.href };
+}
+
+// Downloads a public web page and returns { url, title, text }.
+export async function readWebpage(rawUrl, signal) {
+  const { response, url } = await fetchPublic(rawUrl, signal, 'text/html,text/plain;q=0.9,*/*;q=0.5');
+
+  const type = response.headers.get('content-type') ?? '';
+  if (!/text\/|json|xml/.test(type)) throw new ToolError(`Can't read this kind of file (${type || 'unknown type'}).`);
+
+  const body = (await readLimited(response)).toString('utf8');
+  const isHtml = /html|xml/.test(type);
+  const title = isHtml ? decodeEntities(body.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '').trim() : '';
+  const text = (isHtml ? htmlToText(mainContent(body)) : body.trim()).slice(0, MAX_PAGE_TEXT);
+
+  return { url: url.href, title: title || url.hostname, text };
 }

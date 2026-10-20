@@ -17,6 +17,8 @@ const envSchema = z.object({
   GEMINI_API_KEY: z.string().trim().optional().transform((key) => key || undefined),
   AI_MODEL: z.string().trim().min(1).default('gemini-3.5-flash-lite'),
   AI_THINKING: z.enum(['low', 'medium', 'high']).default('low'),
+  // Optional Gemini image model (e.g. gemini-3.1-flash-image). Needs a plan with image generation.
+  AI_IMAGE_MODEL: z.string().trim().optional().transform((model) => model || undefined),
 });
 
 const parsed = envSchema.safeParse(process.env);
