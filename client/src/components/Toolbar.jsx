@@ -1,20 +1,33 @@
 import { useEditorState } from '@tiptap/react';
-import { Link, Sparkles, SquarePen, Table, Trash } from 'lucide-react';
+import { ImagePlus, Link, Mic, Sparkles, SquarePen, Table, Trash } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyStyle, insertTable } from '../editor/formatting.js';
 import FormatMenu from './FormatMenu.jsx';
 import { ChecklistIcon } from './icons.jsx';
 import LinkPopover from './LinkPopover.jsx';
+import MediaMenu from './MediaMenu.jsx';
 import Popover from './Popover.jsx';
 import TableMenu from './TableMenu.jsx';
 import ToolbarButton from './ToolbarButton.jsx';
 
 // `locked` is true while the AI is editing the note: everything that changes the note is disabled.
-export default function Toolbar({ editor, onNewNote, onDelete, busy, locked, aiOpen, onToggleAi }) {
-  const [openPanel, setOpenPanel] = useState(null); // 'format' | 'table' | 'link' | null
+export default function Toolbar({
+  editor,
+  onNewNote,
+  onDelete,
+  busy,
+  locked,
+  aiOpen,
+  onToggleAi,
+  onAddPhoto,
+  onScanHandwriting,
+  dictation,
+}) {
+  const [openPanel, setOpenPanel] = useState(null); // 'format' | 'table' | 'link' | 'media' | null
   const formatRef = useRef(null);
   const tableRef = useRef(null);
   const linkRef = useRef(null);
+  const mediaRef = useRef(null);
 
   const state = useEditorState({
     editor,
@@ -122,6 +135,31 @@ export default function Toolbar({ editor, onNewNote, onDelete, busy, locked, aiO
             <LinkPopover editor={editor} onClose={closePanel} />
           </Popover>
         </span>
+
+        <span className="popover-anchor" ref={mediaRef}>
+          <ToolbarButton
+            label="Photos"
+            aria-haspopup="menu"
+            aria-expanded={openPanel === 'media'}
+            onClick={() => togglePanel('media')}
+            disabled={locked}
+          >
+            <ImagePlus />
+          </ToolbarButton>
+          <Popover open={openPanel === 'media'} onClose={closePanel} anchorRef={mediaRef} label="Photos">
+            <MediaMenu onChoosePhoto={onAddPhoto} onScan={onScanHandwriting} onClose={closePanel} />
+          </Popover>
+        </span>
+
+        <ToolbarButton
+          label={dictation.listening ? 'Stop Dictation' : 'Dictate'}
+          active={dictation.listening}
+          className="tb-btn mic-btn"
+          onClick={dictation.listening ? dictation.stop : dictation.start}
+          disabled={locked || dictation.transcribing}
+        >
+          <Mic />
+        </ToolbarButton>
 
         <span className="toolbar-divider" aria-hidden="true" />
 

@@ -1,9 +1,34 @@
 import { EditorContent, useEditor } from '@tiptap/react';
-import { useEffect } from 'react';
+import { LoaderCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { mediaApi } from '../api/media.js';
 import { extensions } from '../editor/extensions/index.js';
+import { useSpeechInput } from '../hooks/useSpeechInput.js';
+import { reportError } from '../utils/events.js';
 import { formatNoteDate } from '../utils/platform.js';
 import AiPanel from './AiPanel.jsx';
 import Toolbar from './Toolbar.jsx';
+
+const altFromFilename = (name = '') => name.replace(/\.[^.]+$/, '');
+
+// Pasted or dropped image files are uploaded and placed in the note.
+function insertImageFiles(view, fileList, pos) {
+  const files = [...(fileList ?? [])].filter((file) => file.type.startsWith('image/'));
+  if (files.length === 0 || !view.editable) return false;
+
+  for (const file of files) {
+    mediaApi
+      .uploadImage(file)
+      .then(({ url }) => {
+        if (view.isDestroyed) return;
+        const node = view.state.schema.nodes.image.create({ src: url, alt: altFromFilename(file.name) });
+        const at = pos === undefined ? view.state.selection.from : Math.min(pos, view.state.doc.content.size);
+        view.dispatch(view.state.tr.replaceRangeWith(at, at, node));
+      })
+      .catch((err) => reportError(err.message));
+  }
+  return true;
+}
 
 // Defined once, outside the component: if these were recreated on every render, the editor would
 // see "changed" options after each autosave and redraw itself while the user is typing.
@@ -17,6 +42,12 @@ const editorProps = {
       return true;
     }
     return false;
+  },
+  handlePaste: (view, event) => insertImageFiles(view, event.clipboardData?.files),
+  handleDrop: (view, event, slice, moved) => {
+    if (moved) return false;
+    const target = view.posAtCoords({ left: event.clientX, top: event.clientY });
+    return insertImageFiles(view, event.dataTransfer?.files, target?.pos);
   },
 };
 
@@ -56,6 +87,48 @@ export default function NoteView({
     };
   }, [editor, editorRef]);
 
+  // Photos, handwriting scans and dictation. `task` is shown in a small status pill.
+  const [task, setTask] = useState(null);
+
+  const runTask = async (label, work) => {
+    setTask(label);
+    try {
+      await work();
+    } catch (err) {
+      reportError(err.message);
+    } finally {
+      setTask(null);
+    }
+  };
+
+  const addPhoto = (file) =>
+    runTask('Adding photo…', async () => {
+      const { url } = await mediaApi.uploadImage(file);
+      if (!editor.isDestroyed) editor.chain().focus().setImage({ src: url, alt: altFromFilename(file.name) }).run();
+    });
+
+  const scanHandwriting = (file) =>
+    runTask('Reading handwriting…', async () => {
+      const html = await mediaApi.scanHandwriting(file);
+      if (!editor.isDestroyed) editor.chain().focus().insertContent(html).run();
+    });
+
+  const dictation = useSpeechInput({
+    // Inserted as plain text (not HTML), followed by a space for the next phrase.
+    onText: (text) => {
+      if (!editor.isDestroyed && editor.isEditable) {
+        editor.chain().focus().insertContent({ type: 'text', text: `${text} ` }).run();
+      }
+    },
+    onError: reportError,
+  });
+
+  // Stop dictating when the AI starts editing the note.
+  const { listening: dictating, stop: stopDictation } = dictation;
+  useEffect(() => {
+    if (aiBusy && dictating) stopDictation();
+  }, [aiBusy, dictating, stopDictation]);
+
   // Clicking the empty space below the text puts the cursor at the end, like a paper page.
   const handlePageMouseDown = (event) => {
     if (event.target === event.currentTarget && editor.isEditable) {
@@ -75,6 +148,9 @@ export default function NoteView({
           locked={aiBusy}
           aiOpen={aiOpen}
           onToggleAi={onToggleAi}
+          onAddPhoto={addPhoto}
+          onScanHandwriting={scanHandwriting}
+          dictation={dictation}
         />
         <main className={`note-scroll${aiBusy ? ' ai-writing' : ''}`} onMouseDown={handlePageMouseDown}>
           <article className="note-page" onMouseDown={handlePageMouseDown}>
@@ -82,6 +158,26 @@ export default function NoteView({
             <EditorContent editor={editor} />
           </article>
         </main>
+
+        {(dictation.listening || dictation.transcribing) && (
+          <div className="status-pill" role="status">
+            <span className="rec-dot" aria-hidden="true" />
+            <span className="status-pill-text">
+              {dictation.transcribing ? 'Transcribing…' : dictation.interim || (dictation.live ? 'Listening…' : 'Recording… press Done when finished')}
+            </span>
+            {dictation.listening && (
+              <button type="button" className="status-pill-btn" onClick={dictation.stop}>
+                Done
+              </button>
+            )}
+          </div>
+        )}
+        {task && !dictation.listening && (
+          <div className="status-pill" role="status">
+            <LoaderCircle className="spin" aria-hidden="true" />
+            <span className="status-pill-text">{task}</span>
+          </div>
+        )}
       </div>
       {aiOpen && <AiPanel noteId={note.id} editor={editor} onClose={onToggleAi} onBusyChange={onAiBusyChange} />}
     </div>

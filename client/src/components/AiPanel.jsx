@@ -1,7 +1,44 @@
-import { ArrowUp, FileText, Globe, PencilLine, RotateCcw, Sparkles, Square, SquarePlus, X } from 'lucide-react';
+import {
+  ArrowUp,
+  FileText,
+  Globe,
+  Image as ImageIcon,
+  Mic,
+  PencilLine,
+  RotateCcw,
+  Sparkles,
+  Square,
+  SquarePlus,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useAiChat } from '../hooks/useAiChat.js';
+import { useSpeechInput } from '../hooks/useSpeechInput.js';
+import { useSpeechOutput } from '../hooks/useSpeechOutput.js';
+import { reportError } from '../utils/events.js';
 import Markdown from './Markdown.jsx';
+
+// Whether replies to spoken messages are read aloud (remembered per browser).
+const VOICE_REPLIES_KEY = 'smartnotes.voiceReplies';
+function readVoiceReplies() {
+  try {
+    return localStorage.getItem(VOICE_REPLIES_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+// The AI's text for the most recent message (everything after the last user message).
+function lastReply(items) {
+  const lastUser = items.findLastIndex((item) => item.type === 'user');
+  return items
+    .slice(lastUser + 1)
+    .filter((item) => item.type === 'text')
+    .map((item) => item.text)
+    .join('\n');
+}
 
 const SUGGESTIONS = [
   'Summarize this note',
@@ -89,6 +126,26 @@ function ChatItem({ item, onRestore, busy }) {
         </div>
       );
 
+    case 'image':
+      return (
+        <div className="chat-activity">
+          <div className="activity-row">
+            <ImageIcon aria-hidden="true" />
+            <span>
+              Added a picture:{' '}
+              {item.url ? (
+                <a href={item.url} target="_blank" rel="noopener noreferrer">
+                  {item.title}
+                </a>
+              ) : (
+                item.title
+              )}
+              {item.source === 'wikipedia' && <span className="activity-meta"> · Wikipedia</span>}
+            </span>
+          </div>
+        </div>
+      );
+
     case 'checkpoint':
       return (
         <button
@@ -117,6 +174,60 @@ export default function AiPanel({ noteId, editor, onClose, onBusyChange }) {
   const listRef = useRef(null);
   const inputRef = useRef(null);
 
+  // ---------- Voice: speak a message, hear the reply ----------
+  const [voiceReplies, setVoiceReplies] = useState(readVoiceReplies);
+  const speech = useSpeechOutput();
+  const sendWhenDoneRef = useRef(false); // send as soon as the spoken words are in
+  const speakReplyRef = useRef(false); // read the next reply aloud
+  const promptRef = useRef(prompt);
+  useEffect(() => {
+    promptRef.current = prompt;
+  }, [prompt]);
+
+  const voice = useSpeechInput({
+    onText: (text) => setPrompt((current) => (current.trim() ? `${current.trim()} ${text}` : text)),
+    onError: reportError,
+  });
+
+  const startVoice = () => {
+    speech.stop();
+    voice.start();
+  };
+
+  const stopVoiceAndSend = () => {
+    sendWhenDoneRef.current = true;
+    voice.stop();
+  };
+
+  // When listening (and transcribing, if recording) has finished, send what was said.
+  useEffect(() => {
+    if (!sendWhenDoneRef.current || voice.listening || voice.transcribing) return;
+    sendWhenDoneRef.current = false;
+    if (promptRef.current.trim()) submit(promptRef.current, { spoken: true });
+  });
+
+  // Read the reply to a spoken message aloud once the AI has finished.
+  const wasBusyRef = useRef(false);
+  useEffect(() => {
+    if (wasBusyRef.current && !chat.busy && speakReplyRef.current) {
+      speakReplyRef.current = false;
+      if (voiceReplies) speech.speak(lastReply(chat.items));
+    }
+    wasBusyRef.current = chat.busy;
+  }, [chat.busy, chat.items, voiceReplies, speech]);
+
+  const toggleVoiceReplies = () => {
+    setVoiceReplies((on) => {
+      try {
+        localStorage.setItem(VOICE_REPLIES_KEY, String(!on));
+      } catch {
+        // not important enough to report
+      }
+      return !on;
+    });
+    speech.stop();
+  };
+
   useEffect(() => {
     onBusyChange(chat.busy);
   }, [chat.busy, onBusyChange]);
@@ -134,10 +245,11 @@ export default function AiPanel({ noteId, editor, onClose, onBusyChange }) {
     inputRef.current?.focus();
   }, []);
 
-  const submit = (text = prompt) => {
+  const submit = (text = prompt, { spoken = false } = {}) => {
     const value = text.trim();
     if (!value || chat.busy) return;
     setPrompt('');
+    speakReplyRef.current = spoken;
     chat.send(value);
   };
 
@@ -160,6 +272,18 @@ export default function AiPanel({ noteId, editor, onClose, onBusyChange }) {
           AI
         </h2>
         <div className="ai-header-actions">
+          {speech.supported && (
+            <button
+              type="button"
+              className="tb-btn"
+              onClick={toggleVoiceReplies}
+              aria-pressed={voiceReplies}
+              title={voiceReplies ? 'Voice replies on: replies to spoken messages are read aloud' : 'Voice replies off'}
+              aria-label="Read replies to spoken messages aloud"
+            >
+              {voiceReplies ? <Volume2 /> : <VolumeX />}
+            </button>
+          )}
           <button type="button" className="tb-btn" onClick={chat.newChat} disabled={chat.busy || empty} title="New Chat" aria-label="New Chat">
             <SquarePlus />
           </button>
@@ -208,6 +332,15 @@ export default function AiPanel({ noteId, editor, onClose, onBusyChange }) {
         )}
       </div>
 
+      {(voice.listening || voice.transcribing) && (
+        <div className="voice-row" role="status">
+          <span className="rec-dot" aria-hidden="true" />
+          <span className="voice-row-text">
+            {voice.transcribing ? 'Transcribing…' : voice.interim || 'Listening… tap the mic again to send'}
+          </span>
+        </div>
+      )}
+
       <form
         className="ai-composer"
         onSubmit={(event) => {
@@ -225,6 +358,19 @@ export default function AiPanel({ noteId, editor, onClose, onBusyChange }) {
           disabled={disabled}
           aria-label="Message the AI"
         />
+        {!chat.busy && (
+          <button
+            type="button"
+            className={`voice-btn${voice.listening ? ' is-listening' : ''}`}
+            onClick={voice.listening ? stopVoiceAndSend : startVoice}
+            disabled={disabled || voice.transcribing}
+            title={voice.listening ? 'Stop and send' : 'Speak to the AI'}
+            aria-label={voice.listening ? 'Stop and send' : 'Speak to the AI'}
+            aria-pressed={voice.listening}
+          >
+            <Mic />
+          </button>
+        )}
         {chat.busy ? (
           <button type="button" className="send-btn stop" onClick={chat.stop} title="Stop" aria-label="Stop">
             <Square />

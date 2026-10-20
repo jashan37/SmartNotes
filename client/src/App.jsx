@@ -4,6 +4,7 @@ import ConfirmDialog from './components/ConfirmDialog.jsx';
 import NoteView from './components/NoteView.jsx';
 import StatusScreen from './components/StatusScreen.jsx';
 import { useAutosave } from './hooks/useAutosave.js';
+import { ERROR_EVENT } from './utils/events.js';
 
 // Opens the most recently edited note, or creates the first one.
 // Shared promise: React StrictMode runs effects twice in development, and we must not create two notes.
@@ -45,6 +46,13 @@ export default function App() {
   useEffect(() => {
     saveAiPanelPreference(aiOpen);
   }, [aiOpen]);
+
+  // Errors from uploads, scans and voice input (see utils/events.js) appear in the banner.
+  useEffect(() => {
+    const showError = (event) => setActionError(event.detail);
+    window.addEventListener(ERROR_EVENT, showError);
+    return () => window.removeEventListener(ERROR_EVENT, showError);
+  }, []);
 
   // Keep the date at the top of the note in step with the server after each save.
   const handleSaved = useCallback((saved) => {

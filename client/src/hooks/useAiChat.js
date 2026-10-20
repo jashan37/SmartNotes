@@ -95,6 +95,9 @@ export function useAiChat(noteId, editor) {
           case 'fetch_result':
             updateItem(data.id, { title: data.title });
             break;
+          case 'image':
+            addItem({ type: 'image', id: data.id, source: data.source, title: data.title, url: data.url });
+            break;
           case 'edit_start':
             setStatus(EDIT_STATUS[data.tool] ?? 'Editing the note…');
             break;

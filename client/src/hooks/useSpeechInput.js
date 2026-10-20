@@ -18,6 +18,7 @@ export function useSpeechInput({ onText, onError }) {
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState('');
   const [transcribing, setTranscribing] = useState(false);
+  const [live, setLive] = useState(Boolean(BrowserRecognition)); // live words vs record-then-transcribe
 
   const wantRef = useRef(false); // the user wants to keep listening
   const recognitionRef = useRef(null);
@@ -93,6 +94,7 @@ export function useSpeechInput({ onText, onError }) {
     recognition.onerror = (event) => {
       if (FALLBACK_ERRORS.has(event.error)) {
         useRecorderRef.current = true;
+        setLive(false);
         recognitionRef.current = null;
         recognition.onend = null;
         startRecorder();
@@ -147,5 +149,5 @@ export function useSpeechInput({ onText, onError }) {
     [],
   );
 
-  return { listening, interim, transcribing, start, stop, live: !useRecorderRef.current };
+  return { listening, interim, transcribing, start, stop, live };
 }
