@@ -5,6 +5,7 @@ import {
   Image as ImageIcon,
   Mic,
   PencilLine,
+  Quote,
   RotateCcw,
   Sparkles,
   Square,
@@ -52,8 +53,31 @@ const SUGGESTIONS = [
 const EDIT_LABELS = {
   write_note: 'Wrote the note',
   append_to_note: 'Added to the note',
+  replace_block: 'Edited the note',
+  insert_blocks: 'Added to the note',
+  delete_blocks: 'Removed from the note',
   edit_note: 'Edited the note',
 };
+
+// The text selected in the note, kept up to date, so the panel can show that the AI will use it.
+function useSelectedText(editor) {
+  const [text, setText] = useState('');
+  useEffect(() => {
+    if (!editor) return undefined;
+    const update = () => {
+      const { doc, selection } = editor.state;
+      setText(selection.empty ? '' : doc.textBetween(selection.from, selection.to, ' ').trim());
+    };
+    update();
+    editor.on('selectionUpdate', update);
+    editor.on('update', update);
+    return () => {
+      editor.off('selectionUpdate', update);
+      editor.off('update', update);
+    };
+  }, [editor]);
+  return text;
+}
 
 function hostOf(url) {
   try {
@@ -172,6 +196,7 @@ function ChatItem({ item, onRestore, busy }) {
 export default function AiPanel({ noteId, editor, onClose, onBusyChange, style }) {
   const { usage, refresh: refreshUsage } = useAuth();
   const chat = useAiChat(noteId, editor);
+  const selectedText = useSelectedText(editor);
   const [prompt, setPrompt] = useState('');
   const listRef = useRef(null);
   const inputRef = useRef(null);
@@ -345,6 +370,14 @@ export default function AiPanel({ noteId, editor, onClose, onBusyChange, style }
           <span className="voice-row-text">
             {voice.transcribing ? 'Transcribing…' : voice.interim || 'Listening… tap the mic again to send'}
           </span>
+        </div>
+      )}
+
+      {selectedText && !chat.busy && !disabled && (
+        <div className="ai-selection" title={selectedText}>
+          <Quote aria-hidden="true" />
+          <span className="ai-selection-label">Selection</span>
+          <span className="ai-selection-text">{selectedText}</span>
         </div>
       )}
 

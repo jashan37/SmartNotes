@@ -331,6 +331,38 @@
 }
 
 /* Composer */
+.ai-selection {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin: 0 12px 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--bubble-bg);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.ai-selection svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--accent-text);
+}
+
+.ai-selection-label {
+  flex: none;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ai-selection-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .ai-composer {
   display: flex;
   flex: none;

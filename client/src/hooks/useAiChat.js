@@ -1,15 +1,35 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { aiApi } from '../api/ai.js';
+import { applyHtml } from '../editor/applyHtml.js';
 
 const EDIT_STATUS = {
   write_note: 'Writing the note…',
   append_to_note: 'Adding to the note…',
+  replace_block: 'Editing the note…',
+  insert_blocks: 'Adding to the note…',
+  delete_blocks: 'Removing from the note…',
   edit_note: 'Editing the note…',
 };
 
-// Replaces the editor content without an undo step and without triggering autosave.
+// Shows HTML in the editor without an undo step and without triggering autosave.
+// Only the blocks that differ are touched (see applyHtml).
 function showInEditor(editor, html) {
-  editor.chain().setMeta('addToHistory', false).setContent(html, { emitUpdate: false }).run();
+  applyHtml(editor, html);
+}
+
+// The text the user has selected in the note, and which top-level blocks it spans,
+// so the AI knows what "this" refers to. Undefined when nothing is selected.
+function selectionOf(editor) {
+  const { doc, selection } = editor.state;
+  if (selection.empty) return undefined;
+  const text = doc.textBetween(selection.from, selection.to, '\n').trim();
+  if (!text) return undefined;
+  const last = doc.childCount - 1;
+  return {
+    text: text.slice(0, 4000),
+    fromBlock: Math.min(doc.resolve(selection.from).index(0), last),
+    toBlock: Math.min(doc.resolve(selection.to).index(0), last),
+  };
 }
 
 /**
@@ -59,6 +79,7 @@ export function useAiChat(noteId, editor) {
       if (!editor || busy) return;
 
       const before = editor.getHTML();
+      const selection = selectionOf(editor);
       let committed = before; // the note after the AI's last completed edit
       let changed = false;
       let previewing = false;
@@ -131,7 +152,7 @@ export function useAiChat(noteId, editor) {
       abortRef.current = controller;
 
       try {
-        await aiApi.sendMessage(noteId, { prompt, noteHtml: before }, { signal: controller.signal, onEvent });
+        await aiApi.sendMessage(noteId, { prompt, noteHtml: before, selection }, { signal: controller.signal, onEvent });
       } catch (err) {
         addItem({ type: 'error', message: err.name === 'AbortError' ? 'Stopped.' : err.message });
       } finally {
@@ -139,8 +160,9 @@ export function useAiChat(noteId, editor) {
         if (!editor.isDestroyed) {
           if (changed) {
             // Rewind silently, then apply all of the AI's changes as one undoable, autosaved step.
+            // Both touch only the changed blocks and happen before the next paint, so nothing flickers.
             showInEditor(editor, before);
-            editor.commands.setContent(committed);
+            applyHtml(editor, committed, { history: true, emitUpdate: true });
             // Put the cursor back at the top instead of leaving the last block (often a diagram) selected.
             editor.chain().setMeta('addToHistory', false).setTextSelection(1).run();
             addItem({ type: 'checkpoint', id: `checkpoint-${Date.now()}`, html: before });
@@ -172,7 +194,8 @@ export function useAiChat(noteId, editor) {
   const restore = useCallback(
     (checkpoint) => {
       if (!editor || busy) return;
-      editor.chain().focus().setContent(checkpoint.html).run();
+      applyHtml(editor, checkpoint.html, { history: true, emitUpdate: true });
+      editor.commands.focus();
       updateItem(checkpoint.id, { restored: true });
     },
     [editor, busy],

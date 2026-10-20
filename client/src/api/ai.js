@@ -24,13 +24,13 @@ export const aiApi = {
    * EventSource only supports GET, so the stream is read from a fetch body instead.
    * Calls onEvent(name, data) for each event; resolves when the stream ends.
    */
-  async sendMessage(noteId, { prompt, noteHtml }, { signal, onEvent }) {
+  async sendMessage(noteId, { prompt, noteHtml, selection }, { signal, onEvent }) {
     let response;
     try {
       response = await fetch(`/api/notes/${noteId}/ai/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, noteHtml }),
+        body: JSON.stringify({ prompt, noteHtml, selection }),
         signal,
       });
     } catch (err) {

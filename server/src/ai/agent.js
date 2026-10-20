@@ -3,7 +3,7 @@ import { env } from '../config/env.js';
 import { createInteraction } from './gemini.js';
 import { NoteDocument } from './noteDocument.js';
 import { SYSTEM_PROMPT } from './prompt.js';
-import { EDIT_TOOL_NAMES, getTools, runTool } from './tools.js';
+import { EDIT_HTML_FIELD, EDIT_TOOL_NAMES, checkEdit, getTools, runTool } from './tools.js';
 
 const MAX_STEPS = 20; // model calls per user message, so a confused turn can't loop forever
 
@@ -17,11 +17,27 @@ const REVEAL_MAX_MS = 3500;
 // Thrown for problems the user should see in the chat panel.
 export class AgentError extends Error {}
 
-// The current note and the date travel with every user message, because the user may have
-// edited the note since the last turn.
-function userMessage(prompt, noteHtml) {
+// The current note (as blocks with ids) and the date travel with every user message,
+// because the user may have edited the note since the last turn.
+function userMessage(prompt, doc, selection) {
   const today = new Date().toISOString().slice(0, 10);
-  return `Today's date: ${today}\n\n<current_note>\n${noteHtml || '<p></p>'}\n</current_note>\n\n${prompt}`;
+  const parts = [
+    `Today's date: ${today}`,
+    `<current_note>\n${doc.outline()}\n</current_note>\n(Block ids are for this message only.)`,
+  ];
+
+  // What the user had selected in the note, so "this" and "it" have a meaning.
+  const blocks = doc.blocks.slice(selection?.fromBlock ?? 0, (selection?.toBlock ?? -1) + 1).map((block) => block.id);
+  if (selection?.text && blocks.length) {
+    const where = blocks.length === 1 ? `block ${blocks[0]}` : `blocks ${blocks[0]} to ${blocks.at(-1)}`;
+    parts.push(
+      `<selection in="${where}">\n${selection.text}\n</selection>\n` +
+        '(The user selected this text before writing. Words like "this", "it" or "the selection" refer to it; change only that part unless asked otherwise.)',
+    );
+  }
+
+  parts.push(prompt);
+  return parts.join('\n\n');
 }
 
 function parseArguments(raw) {
@@ -111,8 +127,8 @@ async function streamStep({ input, previousId, emit, signal }) {
 
 // Replays an edit into the note a few characters at a time.
 async function revealEdit(doc, call, emit, signal) {
-  const field = call.name === 'edit_note' ? 'new_html' : 'html';
-  const full = call.args?.[field];
+  const field = EDIT_HTML_FIELD[call.name];
+  const full = field && call.args?.[field];
   if (typeof full !== 'string' || full.length === 0) return;
 
   const duration = Math.min(REVEAL_MAX_MS, Math.max(REVEAL_MIN_MS, full.length * REVEAL_MS_PER_CHAR));
@@ -135,11 +151,11 @@ async function revealEdit(doc, call, emit, signal) {
  * Gemini keeps the conversation on its side; we only remember the last finished
  * interaction's id (`state.lastInteractionId`) and continue from it next time.
  */
-export async function runAgentTurn({ state, transcript, prompt, noteHtml, userId, emit, signal }) {
+export async function runAgentTurn({ state, transcript, prompt, noteHtml, selection, userId, emit, signal }) {
   const doc = new NoteDocument(noteHtml);
   transcript.push({ type: 'user', text: prompt });
 
-  let input = userMessage(prompt, noteHtml);
+  let input = userMessage(prompt, doc, selection);
   let previousId = state.lastInteractionId ?? null;
 
   for (let step = 1; step <= MAX_STEPS; step += 1) {
@@ -177,7 +193,14 @@ export async function runAgentTurn({ state, transcript, prompt, noteHtml, userId
         outputs.push({ call, output: 'Invalid arguments: they were not valid JSON.', isError: true });
         continue;
       }
-      if (EDIT_TOOL_NAMES.has(call.name)) await revealEdit(doc, call, emit, signal);
+      if (EDIT_TOOL_NAMES.has(call.name)) {
+        const refusal = checkEdit(call, doc);
+        if (refusal) {
+          outputs.push({ call, output: refusal, isError: true });
+          continue;
+        }
+        await revealEdit(doc, call, emit, signal);
+      }
       const { output, isError } = await runTool(call, { doc, transcript, userId, emit, signal });
       outputs.push({ call, output, isError });
     }

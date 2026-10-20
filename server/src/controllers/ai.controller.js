@@ -50,7 +50,7 @@ export async function sendMessage(req, res) {
   }
 
   const { id } = req.validated.params;
-  const { prompt, noteHtml } = req.validated.body;
+  const { prompt, noteHtml, selection } = req.validated.body;
 
   await assertOwnNote(req);
   if (activeNotes.has(id)) throw new ApiError(409, 'The AI is already working on this note.');
@@ -91,6 +91,7 @@ export async function sendMessage(req, res) {
       transcript,
       prompt,
       noteHtml,
+      selection,
       userId: req.user._id,
       emit: send,
       signal: controller.signal,

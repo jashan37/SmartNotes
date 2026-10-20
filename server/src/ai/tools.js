@@ -12,14 +12,54 @@ const BASE_TOOLS = [
     type: 'function',
     name: 'view_note',
     description:
-      "Returns the note's current HTML. Call it when you need to see the exact HTML again after several edits, before an edit_note whose old_html you are unsure of.",
+      'Returns the note as it is now, one block per line with its id ([b1], [b2], …). Call it when you have lost track of the blocks or their ids after several edits.',
     parameters: { type: 'object', properties: {} },
+  },
+  {
+    type: 'function',
+    name: 'replace_block',
+    description:
+      'Replaces one block (a paragraph, heading, list, table, quote or diagram) with new HTML, which may be one or several blocks. The best tool for rewriting, fixing, restyling, shortening or expanding a specific part of the note: only that block changes.',
+    parameters: {
+      type: 'object',
+      properties: {
+        block_id: { type: 'string', description: 'Id of the block to replace, e.g. "b4".' },
+        html: { type: 'string', description: 'The new HTML for that block (one or more blocks).' },
+      },
+      required: ['block_id', 'html'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'insert_blocks',
+    description:
+      'Inserts new blocks right after an existing block, leaving everything else as it is. Use it to add a paragraph, list, table, diagram or section in the middle of the note.',
+    parameters: {
+      type: 'object',
+      properties: {
+        after_block_id: { type: 'string', description: 'Id of the block the new content goes after, e.g. "b2".' },
+        html: { type: 'string', description: 'HTML of the new blocks.' },
+      },
+      required: ['after_block_id', 'html'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'delete_blocks',
+    description: 'Removes whole blocks from the note.',
+    parameters: {
+      type: 'object',
+      properties: {
+        block_ids: { type: 'array', items: { type: 'string' }, description: 'Ids of the blocks to remove, e.g. ["b5", "b6"].' },
+      },
+      required: ['block_ids'],
+    },
   },
   {
     type: 'function',
     name: 'edit_note',
     description:
-      "Replaces one exact snippet of the note's HTML with new HTML, like find-and-replace. Use it for targeted changes: rewriting, fixing or restyling a passage, inserting content next to existing content (put the neighbouring HTML in old_html and repeat it in new_html), or deleting content (empty new_html). old_html must be copied exactly from the current note HTML and must occur exactly once; include enough surrounding HTML to make it unique.",
+      "Find-and-replace inside the note, for a small change within a long block (one word, a sentence, one table row, ticking a checklist item). old_html must be copied exactly from the note's HTML (without the [b…] ids) and occur exactly once.",
     parameters: {
       type: 'object',
       properties: {
@@ -32,8 +72,7 @@ const BASE_TOOLS = [
   {
     type: 'function',
     name: 'append_to_note',
-    description:
-      'Adds HTML at the end of the note. Use it to add new sections, research findings, tables or diagrams after the existing content.',
+    description: 'Adds HTML at the end of the note, such as a new section, research findings, a table or a diagram.',
     parameters: {
       type: 'object',
       properties: { html: { type: 'string', description: 'HTML to add at the end of the note.' } },
@@ -44,7 +83,7 @@ const BASE_TOOLS = [
     type: 'function',
     name: 'write_note',
     description:
-      'Replaces the whole note with new HTML. Use it only when the note is empty or nearly empty, or when the user asks for a complete rewrite; for anything smaller use edit_note or append_to_note.',
+      'Replaces the whole note. Only for an empty note, or when the user explicitly asks to rewrite or restructure the entire note. Never for changes to part of a note.',
     parameters: {
       type: 'object',
       properties: { html: { type: 'string', description: 'The complete note as HTML, starting with an <h1> title.' } },
@@ -103,11 +142,25 @@ export function getTools() {
   return canGenerateImages() ? [...BASE_TOOLS, GENERATE_IMAGE_TOOL] : BASE_TOOLS;
 }
 
-export const EDIT_TOOL_NAMES = new Set(['edit_note', 'append_to_note', 'write_note']);
+export const EDIT_TOOL_NAMES = new Set(['replace_block', 'insert_blocks', 'delete_blocks', 'edit_note', 'append_to_note', 'write_note']);
+
+// The argument that holds the new HTML, which the live preview writes out gradually.
+export const EDIT_HTML_FIELD = {
+  replace_block: 'html',
+  insert_blocks: 'html',
+  edit_note: 'new_html',
+  append_to_note: 'html',
+  write_note: 'html',
+};
+
+const blockId = z.string().trim().regex(/^b\d+$/, 'must be a block id such as "b3"');
 
 // Every tool's arguments are validated before it runs: model output is untrusted input.
 const inputSchemas = {
   view_note: z.object({}),
+  replace_block: z.object({ block_id: blockId, html: z.string().min(1).max(MAX_HTML) }),
+  insert_blocks: z.object({ after_block_id: blockId, html: z.string().min(1).max(MAX_HTML) }),
+  delete_blocks: z.object({ block_ids: z.array(blockId).min(1).max(500) }),
   edit_note: z.object({ old_html: z.string().min(1).max(MAX_HTML), new_html: z.string().max(MAX_HTML) }),
   append_to_note: z.object({ html: z.string().min(1).max(MAX_HTML) }),
   write_note: z.object({ html: z.string().min(1).max(MAX_HTML) }),
@@ -116,6 +169,41 @@ const inputSchemas = {
   find_image: z.object({ topic: z.string().trim().min(1).max(200) }),
   generate_image: z.object({ prompt: z.string().trim().min(3).max(2000) }),
 };
+
+function applyEdit(doc, name, input) {
+  switch (name) {
+    case 'replace_block':
+      return doc.replaceBlock(input.block_id, input.html);
+    case 'insert_blocks':
+      return doc.insertAfter(input.after_block_id, input.html);
+    case 'delete_blocks':
+      return doc.deleteBlocks(input.block_ids);
+    case 'edit_note':
+      return doc.edit(input.old_html, input.new_html);
+    case 'append_to_note':
+      return doc.append(input.html);
+    default:
+      return doc.write(input.html);
+  }
+}
+
+/**
+ * Checks an edit before it is shown, so a refused edit is never previewed in the note.
+ * Rewriting a note that already has content is refused once: the model usually means a
+ * targeted change, and a second write_note means the user really asked for a rewrite.
+ * Returns an error message, or null when the edit can go ahead.
+ */
+export function checkEdit(call, doc) {
+  if (call.name === 'write_note' && doc.contentBlockCount() >= 2 && !doc.rewriteConfirmed) {
+    doc.rewriteConfirmed = true;
+    return (
+      'Not done: write_note would replace the whole note, which already has content. Use replace_block, ' +
+      'insert_blocks, delete_blocks or edit_note to change only what the request is about. If the user ' +
+      'explicitly asked to rewrite the entire note, call write_note again.'
+    );
+  }
+  return null;
+}
 
 /**
  * Runs one tool call and returns { output, isError } for Gemini.
@@ -135,20 +223,23 @@ export async function runTool(call, { doc, transcript, userId, emit, signal }) {
   try {
     switch (call.name) {
       case 'view_note':
-        return { output: doc.html || '<p></p>' };
+        return { output: doc.outline() };
 
-      case 'write_note':
+      case 'replace_block':
+      case 'insert_blocks':
+      case 'delete_blocks':
+      case 'edit_note':
       case 'append_to_note':
-      case 'edit_note': {
+      case 'write_note': {
         const before = doc.html;
-        if (call.name === 'write_note') doc.write(input.html);
-        if (call.name === 'append_to_note') doc.append(input.html);
-        if (call.name === 'edit_note') doc.edit(input.old_html, input.new_html);
+        const changedIds = applyEdit(doc, call.name, input);
 
         const edit = { tool: call.name, ...diffStats(before, doc.html) };
         emit('edit', { id: call.id, ...edit, html: doc.html });
         transcript.push({ type: 'edit', ...edit });
-        return { output: 'Done. The note is updated.' };
+        return {
+          output: changedIds.length ? `Done. New or changed blocks: ${changedIds.join(', ')}.` : 'Done. The note is updated.',
+        };
       }
 
       case 'web_search': {
