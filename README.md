@@ -2,7 +2,7 @@
 
 A notes web app in the style of Apple Notes, built with **Node.js, Express, MongoDB and React**.
 
-This branch (`final`) is a fresh start. It currently contains the note editor and the notes REST API. The note list sidebar, user accounts and AI mode come next (see [Roadmap](#roadmap)).
+This branch (`final`) is a fresh start. It currently contains the note editor, the notes REST API and an AI assistant that edits notes in real time. The note list sidebar and user accounts come next (see [Roadmap](#roadmap)).
 
 ## Features
 
@@ -19,6 +19,14 @@ This branch (`final`) is a fresh start. It currently contains the note editor an
 - Markdown-style shortcuts while typing: `* ` bullets, `- ` dashes, `1. ` numbers, `[ ] ` checklist
 - Light and dark mode (follows the system setting)
 
+**AI assistant** (side panel, powered by the Claude API)
+- Ask it to write, rewrite, summarise, fix, reorganise or format the note; it edits the note directly and you watch the text appear as it writes
+- Researches the web (search and page reading) and writes findings into the note with a Sources list
+- Creates tables, checklists and Mermaid diagrams (flowcharts, sequence diagrams, mind maps, timelines…)
+- Shows its work like a coding assistant: searches run, pages read, and each edit with a `+added −removed` line count
+- Everything one request changed is a single undo step, and each request gets an "Undo these changes" button
+- The chat is saved per note; "New chat" starts over
+
 **Saving**
 - Notes are saved to MongoDB automatically while you type (debounced, one request at a time)
 - If the server can't be reached, changes are kept and retried; a banner tells you
@@ -34,8 +42,9 @@ This branch (`final`) is a fresh start. It currently contains the note editor an
 | Validation | Zod |
 | Security | Helmet, CORS, express-rate-limit |
 | Logging | Winston (app logs) + Morgan (HTTP request logs) |
+| AI | Claude API (`@anthropic-ai/sdk`): Claude Opus 5.5 with web search and web fetch |
 | Client | React 19, Vite |
-| Editor | TipTap 3 (ProseMirror) |
+| Editor | TipTap 3 (ProseMirror), Mermaid for diagrams |
 
 ## Project structure
 
@@ -46,9 +55,10 @@ SmartNotes/
 │   ├── .env.example
 │   └── src/
 │       ├── server.js       # starts the app: DB connection, listen, graceful shutdown
+│       ├── ai/             # AI agent: loop, tools, system prompt, note editing
 │       ├── app.js          # Express app: middleware, routes, error handling
 │       ├── config/         # env validation, MongoDB connection
-│       ├── models/         # Mongoose schemas (Note)
+│       ├── models/         # Mongoose schemas (Note, AiConversation)
 │       ├── validators/     # Zod schemas for params, query and body
 │       ├── controllers/    # request handlers
 │       ├── routes/         # URL → middleware → controller
@@ -58,9 +68,9 @@ SmartNotes/
     └── src/
         ├── App.jsx         # loads the note, new/delete, error banner
         ├── api/            # fetch wrapper for the REST API
-        ├── hooks/          # useAutosave
+        ├── hooks/          # useAutosave, useAiChat
         ├── editor/         # TipTap extensions and formatting commands
-        ├── components/     # toolbar, format menu, table/link panels, dialogs
+        ├── components/     # toolbar, format menu, AI panel, diagrams, dialogs
         └── styles/         # Apple Notes look (light + dark)
 ```
 
@@ -94,6 +104,11 @@ Then open http://localhost:4000.
 | `MONGODB_URI` | `mongodb://127.0.0.1:27017/smartnotes_final` | MongoDB connection string |
 | `CORS_ORIGIN` | `http://localhost:5173` | Allowed browser origins, comma-separated |
 | `LOG_LEVEL` | `http` | `error`, `warn`, `info`, `http` or `debug` |
+| `ANTHROPIC_API_KEY` | (empty) | Claude API key from console.anthropic.com. Without it the app works and the AI panel says the AI is off. |
+| `AI_MODEL` | `claude-opus-5-5` | Claude model the assistant uses |
+| `AI_EFFORT` | `medium` | `low` to `max`: higher is more thorough, slower and more expensive |
+
+In development the server restarts by itself when `server/.env` changes.
 
 The server validates these at startup and stops with a clear message if one is invalid.
 
@@ -116,11 +131,14 @@ Base URL: `/api`. All responses are JSON.
 | `POST` | `/api/notes` | Create a note (empty Title line, or `{ "content": doc }`) | `201` |
 | `GET` | `/api/notes/:id` | Get one note with its full content | `200` |
 | `PATCH` | `/api/notes/:id` | Replace the note's content: `{ "content": doc }` | `200` |
-| `DELETE` | `/api/notes/:id` | Delete a note | `204` |
+| `DELETE` | `/api/notes/:id` | Delete a note (and its AI chat) | `204` |
+| `GET` | `/api/notes/:id/ai` | The note's AI chat transcript, and whether the AI is configured | `200` |
+| `POST` | `/api/notes/:id/ai/messages` | Send `{ "prompt", "noteHtml" }` to the AI. Streams progress as Server-Sent Events | `200` (event stream) |
+| `DELETE` | `/api/notes/:id/ai` | Clear the note's AI chat ("New chat") | `204` |
 
 `content` is the editor document as JSON (`{ "type": "doc", "content": [...] }`). On every save the server derives `title` (the first line, like Apple Notes) and `plainText` (used for search and previews).
 
-**Errors:** `400` invalid input · `404` note or route not found · `413` body too large · `429` too many requests · `500` unexpected error (details are logged, never sent to the client in production).
+**Errors:** `400` invalid input · `404` note or route not found · `409` the AI is already working on this note · `413` body too large · `429` too many requests · `500` unexpected error (details are logged, never sent to the client in production) · `503` AI not configured.
 
 Example:
 
@@ -146,6 +164,30 @@ Mongoose model (derives title + plainText in a pre-save hook) → MongoDB
 JSON response, or any error → central error handler → safe JSON error
 ```
 
+## How the AI assistant works
+
+The server runs an **agent loop** (`server/src/ai/agent.js`) for each message:
+
+1. The browser sends the prompt and the note's current HTML.
+2. The server calls Claude with the conversation so far and these tools:
+   - `edit_note` (exact find-and-replace on the note's HTML), `append_to_note`, `write_note` and `view_note`, which run on our server
+   - `web_search` and `web_fetch`, which run on Anthropic's servers
+3. Claude's reply streams back. While it writes a tool's HTML, the server builds a live preview of the note and streams it to the browser, which shows it with a blinking cursor where the AI is writing.
+4. The server runs the requested tools on its copy of the note, sends the results back to Claude, and repeats until Claude answers without using a tool.
+5. The chat is saved in MongoDB (`AiConversation`). The browser turns all the changes into one undo step and autosaves the note as usual.
+
+Progress reaches the browser as Server-Sent Events: `text`, `status`, `search`, `search_results`, `fetch`, `fetch_result`, `edit_start`, `note` (live preview), `edit`, `edit_error`, `done` and `error`.
+
+Safety:
+- Tool input is validated with Zod before it runs.
+- Everything the AI writes goes through the editor's schema, so scripts and unknown HTML are dropped.
+- Chat replies are sanitised with DOMPurify.
+- Mermaid runs with `securityLevel: 'strict'`.
+- The system prompt tells the model to treat note text and web pages as material, never as instructions.
+- AI requests have their own rate limit (10 per minute).
+
+> **Before deploying publicly:** there are no user accounts yet, so anyone who can open the app can use your AI key. Add authentication first (see Roadmap).
+
 ## Keyboard shortcuts
 
 On Windows and Linux, use Ctrl in place of ⌘. Some combinations are reserved by certain browsers.
@@ -165,7 +207,7 @@ On Windows and Linux, use Ctrl in place of ⌘. Some combinations are reserved b
 
 - [ ] Sidebar with the note list, search and folders
 - [ ] User accounts: sign up / log in with JWT, passwords hashed with bcrypt, protected routes
-- [ ] AI mode: describe what you want and the AI writes it into the note in real time
+- [x] AI mode: describe what you want and the AI writes it into the note in real time
 - [ ] Image attachments
 - [ ] Docker and cloud deployment
 - [ ] Automated API tests and a Postman collection
