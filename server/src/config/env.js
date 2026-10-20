@@ -19,6 +19,15 @@ const envSchema = z.object({
   AI_THINKING: z.enum(['low', 'medium', 'high']).default('low'),
   // Optional Gemini image model (e.g. gemini-3.1-flash-image). Needs a plan with image generation.
   AI_IMAGE_MODEL: z.string().trim().optional().transform((model) => model || undefined),
+
+  // Sign-in sessions (JWT in an httpOnly cookie)
+  JWT_SECRET: z.string().trim().optional(),
+  SESSION_DAYS: z.coerce.number().int().min(1).max(90).default(14),
+
+  // Per-user limits
+  AI_DAILY_LIMIT: z.coerce.number().int().min(0).default(20),
+  AI_MONTHLY_LIMIT: z.coerce.number().int().min(0).default(200),
+  STORAGE_LIMIT_MB: z.coerce.number().min(0.1).default(50),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -29,8 +38,16 @@ if (!parsed.success) {
   process.exit(1);
 }
 
+// In production a real secret is required: anyone who knows it could forge sign-ins.
+if (parsed.data.NODE_ENV === 'production' && (parsed.data.JWT_SECRET ?? '').length < 32) {
+  console.error('JWT_SECRET must be set to a random string of at least 32 characters in production.');
+  process.exit(1);
+}
+
 export const env = {
   ...parsed.data,
+  JWT_SECRET: parsed.data.JWT_SECRET || 'development-only-secret-do-not-use-in-production',
+  storageLimitBytes: Math.round(parsed.data.STORAGE_LIMIT_MB * 1024 * 1024),
   isProduction: parsed.data.NODE_ENV === 'production',
   corsOrigins: parsed.data.CORS_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean),
 };

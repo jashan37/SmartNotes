@@ -19,3 +19,12 @@ export const aiLimiter = rateLimit({
   handler: (req, res, next) =>
     next(ApiError.tooManyRequests('Too many AI requests. Wait a minute and try again.')),
 });
+
+// Sign-in and sign-up: slows down password guessing.
+export const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (req, res, next) => next(ApiError.tooManyRequests('Too many sign-in attempts. Try again in a few minutes.')),
+});
