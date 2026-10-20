@@ -1006,6 +1006,11 @@ body:has(.landing) {
     margin-top: 26px;
   }
 
+  /* Stacked, the 380px basis would become a height; size the link pill to its content */
+  .lp-card.is-full .lp-art-share {
+    flex: none;
+  }
+
   .lp-card {
     min-height: 0;
     padding: 26px;
