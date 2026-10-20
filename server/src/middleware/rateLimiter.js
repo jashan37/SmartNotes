@@ -9,3 +9,13 @@ export const apiLimiter = rateLimit({
   legacyHeaders: false,
   handler: (req, res, next) => next(ApiError.tooManyRequests()),
 });
+
+// Each AI message can run many model calls (and costs money), so it gets a much tighter limit.
+export const aiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (req, res, next) =>
+    next(ApiError.tooManyRequests('Too many AI requests. Wait a minute and try again.')),
+});

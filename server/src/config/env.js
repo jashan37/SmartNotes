@@ -13,6 +13,10 @@ const envSchema = z.object({
   // Comma-separated list of origins allowed to call the API from a browser.
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
   LOG_LEVEL: z.enum(['error', 'warn', 'info', 'http', 'debug']).default('http'),
+  // AI assistant (optional: without a key the rest of the app works and the AI panel says it's off)
+  ANTHROPIC_API_KEY: z.string().trim().optional().transform((key) => key || undefined),
+  AI_MODEL: z.string().trim().min(1).default('claude-opus-5-5'),
+  AI_EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('medium'),
 });
 
 const parsed = envSchema.safeParse(process.env);

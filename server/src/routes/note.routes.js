@@ -7,6 +7,7 @@ import {
   updateNote,
 } from '../controllers/note.controller.js';
 import { validate } from '../middleware/validate.js';
+import aiRoutes from './ai.routes.js';
 import {
   createNoteBody,
   listNotesQuery,
@@ -27,5 +28,8 @@ router
   .get(getNote)
   .patch(validate({ body: updateNoteBody }), updateNote)
   .delete(deleteNote);
+
+// The AI assistant for a note: /api/notes/:id/ai
+router.use('/:id/ai', validate({ params: noteIdParams }), aiRoutes);
 
 export default router;

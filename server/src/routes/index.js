@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { isAiConfigured } from '../ai/agent.js';
 import { isDBConnected } from '../config/db.js';
 import noteRoutes from './note.routes.js';
 
@@ -12,6 +13,7 @@ router.get('/health', (req, res) => {
     data: {
       status: dbConnected ? 'ok' : 'degraded',
       database: dbConnected ? 'connected' : 'disconnected',
+      ai: isAiConfigured() ? 'configured' : 'not configured',
       uptimeSeconds: Math.round(process.uptime()),
     },
   });

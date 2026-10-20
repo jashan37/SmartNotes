@@ -1,3 +1,4 @@
+import { AiConversation } from '../models/aiConversation.model.js';
 import { Note } from '../models/note.model.js';
 import { ApiError } from '../utils/ApiError.js';
 import { escapeRegex, snippetOf } from '../utils/noteText.js';
@@ -72,6 +73,7 @@ export async function updateNote(req, res) {
 export async function deleteNote(req, res) {
   const note = await Note.findByIdAndDelete(req.validated.params.id);
   if (!note) throw ApiError.notFound('Note not found');
+  await AiConversation.deleteMany({ note: note._id }); // its AI chat goes with it
 
   res.status(204).end();
 }
