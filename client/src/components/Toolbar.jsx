@@ -1,5 +1,5 @@
 import { useEditorState } from '@tiptap/react';
-import { Link, SquarePen, Table, Trash } from 'lucide-react';
+import { Link, Sparkles, SquarePen, Table, Trash } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyStyle, insertTable } from '../editor/formatting.js';
 import FormatMenu from './FormatMenu.jsx';
@@ -9,7 +9,8 @@ import Popover from './Popover.jsx';
 import TableMenu from './TableMenu.jsx';
 import ToolbarButton from './ToolbarButton.jsx';
 
-export default function Toolbar({ editor, onNewNote, onDelete, busy }) {
+// `locked` is true while the AI is editing the note: everything that changes the note is disabled.
+export default function Toolbar({ editor, onNewNote, onDelete, busy, locked, aiOpen, onToggleAi }) {
   const [openPanel, setOpenPanel] = useState(null); // 'format' | 'table' | 'link' | null
   const formatRef = useRef(null);
   const tableRef = useRef(null);
@@ -37,7 +38,7 @@ export default function Toolbar({ editor, onNewNote, onDelete, busy }) {
   // Cmd/Ctrl+K opens the link panel, as in Apple Notes.
   useEffect(() => {
     const onKeyDown = (event) => {
-      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === 'k') {
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === 'k' && editor.isEditable) {
         event.preventDefault();
         setOpenPanel('link');
       }
@@ -55,13 +56,13 @@ export default function Toolbar({ editor, onNewNote, onDelete, busy }) {
   return (
     <header className="toolbar">
       <div className="toolbar-group">
-        <ToolbarButton label="Delete Note" onClick={onDelete} disabled={busy}>
+        <ToolbarButton label="Delete Note" onClick={onDelete} disabled={busy || locked}>
           <Trash />
         </ToolbarButton>
       </div>
 
       <div className="toolbar-group">
-        <ToolbarButton label="New Note" onClick={onNewNote} disabled={busy}>
+        <ToolbarButton label="New Note" onClick={onNewNote} disabled={busy || locked}>
           <SquarePen />
         </ToolbarButton>
 
@@ -71,6 +72,7 @@ export default function Toolbar({ editor, onNewNote, onDelete, busy }) {
             aria-haspopup="dialog"
             aria-expanded={openPanel === 'format'}
             onClick={() => togglePanel('format')}
+            disabled={locked}
           >
             <span className="tb-aa">Aa</span>
           </ToolbarButton>
@@ -84,6 +86,7 @@ export default function Toolbar({ editor, onNewNote, onDelete, busy }) {
           keys="Shift+Mod+L"
           active={state.inChecklist}
           onClick={() => applyStyle(editor, 'checklist')}
+          disabled={locked}
         >
           <ChecklistIcon />
         </ToolbarButton>
@@ -95,6 +98,7 @@ export default function Toolbar({ editor, onNewNote, onDelete, busy }) {
             aria-expanded={state.inTable ? openPanel === 'table' : undefined}
             active={state.inTable}
             onClick={handleTable}
+            disabled={locked}
           >
             <Table />
           </ToolbarButton>
@@ -110,6 +114,7 @@ export default function Toolbar({ editor, onNewNote, onDelete, busy }) {
             aria-expanded={openPanel === 'link'}
             active={state.inLink}
             onClick={() => togglePanel('link')}
+            disabled={locked}
           >
             <Link />
           </ToolbarButton>
@@ -117,6 +122,12 @@ export default function Toolbar({ editor, onNewNote, onDelete, busy }) {
             <LinkPopover editor={editor} onClose={closePanel} />
           </Popover>
         </span>
+
+        <span className="toolbar-divider" aria-hidden="true" />
+
+        <ToolbarButton label={aiOpen ? 'Hide AI' : 'Ask AI'} active={aiOpen} onClick={onToggleAi} className="tb-btn ai-toggle">
+          <Sparkles />
+        </ToolbarButton>
       </div>
     </header>
   );

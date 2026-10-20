@@ -13,13 +13,38 @@ function loadInitialNote() {
   return initialNoteRequest;
 }
 
+// Remember whether the AI panel was open (per browser; storage can be unavailable).
+const AI_PANEL_KEY = 'smartnotes.aiPanelOpen';
+function readAiPanelPreference() {
+  try {
+    return localStorage.getItem(AI_PANEL_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+function saveAiPanelPreference(open) {
+  try {
+    localStorage.setItem(AI_PANEL_KEY, String(open));
+  } catch {
+    // not important enough to report
+  }
+}
+
 export default function App() {
   const [note, setNote] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [aiOpen, setAiOpen] = useState(readAiPanelPreference);
+  const [aiBusy, setAiBusy] = useState(false);
   const editorRef = useRef(null);
+
+  const toggleAi = useCallback(() => setAiOpen((open) => !open), []);
+
+  useEffect(() => {
+    saveAiPanelPreference(aiOpen);
+  }, [aiOpen]);
 
   // Keep the date at the top of the note in step with the server after each save.
   const handleSaved = useCallback((saved) => {
@@ -94,6 +119,10 @@ export default function App() {
         onDelete={() => setConfirmingDelete(true)}
         busy={busy}
         editorRef={editorRef}
+        aiOpen={aiOpen}
+        aiBusy={aiBusy}
+        onToggleAi={toggleAi}
+        onAiBusyChange={setAiBusy}
       />
 
       {bannerMessage && (

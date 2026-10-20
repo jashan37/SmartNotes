@@ -6,6 +6,7 @@ import './styles/base.css';
 import './styles/toolbar.css';
 import './styles/menu.css';
 import './styles/editor.css';
+import './styles/ai.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

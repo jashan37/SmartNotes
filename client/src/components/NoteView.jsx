@@ -2,6 +2,7 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import { useEffect } from 'react';
 import { extensions } from '../editor/extensions/index.js';
 import { formatNoteDate } from '../utils/platform.js';
+import AiPanel from './AiPanel.jsx';
 import Toolbar from './Toolbar.jsx';
 
 // Defined once, outside the component: if these were recreated on every render, the editor would
@@ -21,7 +22,18 @@ const editorProps = {
 
 // One open note: toolbar on top, date, then the editable page.
 // App renders this with key={note.id}, so each note gets a fresh editor (and its own undo history).
-export default function NoteView({ note, onChange, onNewNote, onDelete, busy, editorRef }) {
+export default function NoteView({
+  note,
+  onChange,
+  onNewNote,
+  onDelete,
+  busy,
+  editorRef,
+  aiOpen,
+  aiBusy,
+  onToggleAi,
+  onAiBusyChange,
+}) {
   const isBlank = !note.title && !note.plainText;
 
   const editor = useEditor({
@@ -46,21 +58,32 @@ export default function NoteView({ note, onChange, onNewNote, onDelete, busy, ed
 
   // Clicking the empty space below the text puts the cursor at the end, like a paper page.
   const handlePageMouseDown = (event) => {
-    if (event.target === event.currentTarget) {
+    if (event.target === event.currentTarget && editor.isEditable) {
       event.preventDefault();
       editor.commands.focus('end');
     }
   };
 
   return (
-    <div className="note-view">
-      <Toolbar editor={editor} onNewNote={onNewNote} onDelete={onDelete} busy={busy} />
-      <main className="note-scroll" onMouseDown={handlePageMouseDown}>
-        <article className="note-page" onMouseDown={handlePageMouseDown}>
-          <p className="note-date">{formatNoteDate(note.updatedAt)}</p>
-          <EditorContent editor={editor} />
-        </article>
-      </main>
+    <div className="note-layout">
+      <div className="note-view">
+        <Toolbar
+          editor={editor}
+          onNewNote={onNewNote}
+          onDelete={onDelete}
+          busy={busy}
+          locked={aiBusy}
+          aiOpen={aiOpen}
+          onToggleAi={onToggleAi}
+        />
+        <main className={`note-scroll${aiBusy ? ' ai-writing' : ''}`} onMouseDown={handlePageMouseDown}>
+          <article className="note-page" onMouseDown={handlePageMouseDown}>
+            <p className="note-date">{formatNoteDate(note.updatedAt)}</p>
+            <EditorContent editor={editor} />
+          </article>
+        </main>
+      </div>
+      {aiOpen && <AiPanel noteId={note.id} editor={editor} onClose={onToggleAi} onBusyChange={onAiBusyChange} />}
     </div>
   );
 }

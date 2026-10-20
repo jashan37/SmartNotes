@@ -1,0 +1,415 @@
+/* ==========================================================
+   Layout: note on the left, AI panel on the right
+   ========================================================== */
+.note-layout {
+  display: flex;
+  height: 100%;
+}
+
+.note-layout > .note-view {
+  flex: 1;
+  min-width: 0;
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--separator);
+}
+
+.ai-toggle[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* While the AI writes, the note is read-only */
+.note-scroll.ai-writing {
+  cursor: default;
+}
+
+.note-scroll.ai-writing .note-content {
+  caret-color: transparent;
+}
+
+/* ==========================================================
+   Panel
+   ========================================================== */
+.ai-panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 380px;
+  border-left: 1px solid var(--separator);
+  background: var(--panel-bg);
+}
+
+.ai-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 10px 0 16px;
+  border-bottom: 1px solid var(--separator);
+}
+
+.ai-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ai-header h2 svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent-text);
+}
+
+.ai-header-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.ai-messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Empty state and suggestions */
+.ai-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: auto 0;
+  padding: 12px 4px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.ai-empty p {
+  margin: 4px 0;
+}
+
+.ai-empty-icon {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 6px;
+  color: var(--accent-text);
+}
+
+.ai-empty-hint {
+  font-size: 12px;
+}
+
+.ai-empty code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--segment-bg);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.suggestion {
+  padding: 6px 11px;
+  border: 1px solid var(--separator);
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 12px;
+  text-align: left;
+  transition: background-color 0.12s ease;
+}
+
+.suggestion:hover {
+  background: var(--hover);
+}
+
+/* Messages */
+.chat-user {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 7px 12px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--bubble-bg);
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.markdown {
+  color: var(--text);
+  word-wrap: break-word;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown p,
+.markdown ul,
+.markdown ol {
+  margin: 0 0 8px;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: 20px;
+}
+
+.markdown a {
+  color: var(--accent-text);
+}
+
+.markdown code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--segment-bg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.chat-error {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+  font-size: 12.5px;
+}
+
+/* Activity rows: searches, pages read, note edits (like a coding assistant's tool calls) */
+.chat-activity {
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+
+.chat-activity summary,
+.activity-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.chat-activity summary {
+  cursor: default;
+  list-style: none;
+}
+
+.chat-activity summary::-webkit-details-marker {
+  display: none;
+}
+
+.chat-activity summary:hover {
+  color: var(--text);
+}
+
+.chat-activity svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+}
+
+.chat-activity q {
+  color: var(--text);
+}
+
+.chat-activity a {
+  color: inherit;
+}
+
+.activity-meta {
+  color: var(--text-tertiary);
+}
+
+.activity-links {
+  margin: 6px 0 0 21px;
+  padding: 0;
+  list-style: none;
+}
+
+.activity-links li {
+  display: flex;
+  gap: 6px;
+  padding: 2px 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.activity-links a {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+}
+
+.diff-added {
+  color: var(--diff-added);
+  font-variant-numeric: tabular-nums;
+}
+
+.diff-removed {
+  color: var(--diff-removed);
+  font-variant-numeric: tabular-nums;
+}
+
+.checkpoint-btn {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid var(--separator);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.checkpoint-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.checkpoint-btn:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.checkpoint-btn:disabled {
+  opacity: 0.6;
+}
+
+/* Live status while the AI works */
+.ai-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+
+.ai-status-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.ai-status-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+
+/* Composer */
+.ai-composer {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0 12px 12px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--separator);
+  border-radius: 14px;
+  background: var(--bg);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ai-composer:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.ai-composer textarea {
+  flex: 1;
+  min-height: 22px;
+  max-height: 160px;
+  padding: 2px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  line-height: 1.45;
+  resize: none;
+  field-sizing: content;
+}
+
+.ai-composer textarea::placeholder {
+  color: var(--text-tertiary);
+}
+
+.send-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.send-btn svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.4;
+}
+
+.send-btn:disabled {
+  opacity: 0.35;
+}
+
+.send-btn.stop {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.send-btn.stop svg {
+  width: 11px;
+  height: 11px;
+  fill: currentColor;
+}
+
+/* Narrow windows: the panel slides over the note */
+@media (max-width: 900px) {
+  .ai-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    width: min(400px, 100%);
+    box-shadow: var(--menu-shadow);
+  }
+}
