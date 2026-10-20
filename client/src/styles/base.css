@@ -45,6 +45,14 @@
   --hl-mint: #008f87;
   --hl-blue: #0a6fd8;
   --hl-alpha: 14%;
+
+  /* Text colours */
+  --tc-red: #d70015;
+  --tc-orange: #c55300;
+  --tc-green: #248a3d;
+  --tc-blue: #0060c7;
+  --tc-purple: #8944ab;
+  --tc-gray: #6e6e73;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -85,6 +93,13 @@
     --hl-mint: #4fe0d4;
     --hl-blue: #6cb4ff;
     --hl-alpha: 22%;
+
+    --tc-red: #ff6961;
+    --tc-orange: #ffb340;
+    --tc-green: #30d158;
+    --tc-blue: #70b7ff;
+    --tc-purple: #da8fff;
+    --tc-gray: #aeaeb2;
   }
 }
 

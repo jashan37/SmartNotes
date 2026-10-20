@@ -1,8 +1,9 @@
 // Everything the toolbar and keyboard shortcuts can do to the text, in one place.
 
 import { HIGHLIGHT_COLORS } from './extensions/NoteHighlight.js';
+import { TEXT_COLORS } from './extensions/NoteTextColor.js';
 
-export { HIGHLIGHT_COLORS };
+export { HIGHLIGHT_COLORS, TEXT_COLORS };
 
 // Block styles from Apple Notes' "Aa" menu. Only one can be active at a time.
 export const TEXT_STYLES = [
@@ -132,6 +133,16 @@ export function toggleHighlight(editor, color) {
     return editor.chain().focus().unsetNoteHighlight().run();
   }
   return editor.chain().focus().setNoteHighlight(color).run();
+}
+
+export function currentTextColor(editor) {
+  return editor.getAttributes('textColor').color ?? null;
+}
+
+// Picking the colour the text already has removes it again.
+export function toggleTextColor(editor, color) {
+  if (!color || currentTextColor(editor) === color) return editor.chain().focus().unsetTextColor().run();
+  return editor.chain().focus().setTextColor(color).run();
 }
 
 const LIST_ITEM_TYPES = ['listItem', 'taskItem'];

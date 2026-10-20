@@ -384,3 +384,25 @@
     padding: 12px 18px 40vh;
   }
 }
+
+/* ==========================================================
+   Text colours and images
+   ========================================================== */
+.note-content .text-color[data-text-color="red"]    { color: var(--tc-red); }
+.note-content .text-color[data-text-color="orange"] { color: var(--tc-orange); }
+.note-content .text-color[data-text-color="green"]  { color: var(--tc-green); }
+.note-content .text-color[data-text-color="blue"]   { color: var(--tc-blue); }
+.note-content .text-color[data-text-color="purple"] { color: var(--tc-purple); }
+.note-content .text-color[data-text-color="gray"]   { color: var(--tc-gray); }
+
+.note-content img.note-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 10px 0;
+  border-radius: 8px;
+}
+
+.note-content img.note-image.ProseMirror-selectednode {
+  outline: 3px solid var(--accent);
+}

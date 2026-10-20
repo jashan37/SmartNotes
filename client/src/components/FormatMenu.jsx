@@ -16,6 +16,7 @@ import {
   FONTS,
   HIGHLIGHT_COLORS,
   LIST_STYLES,
+  TEXT_COLORS,
   TEXT_STYLES,
   applyStyle,
   canIndent,
@@ -23,10 +24,12 @@ import {
   currentAlignment,
   currentFont,
   currentStyle,
+  currentTextColor,
   indent,
   outdent,
   setFont,
   toggleHighlight,
+  toggleTextColor,
 } from '../editor/formatting.js';
 import { shortcutLabel } from '../utils/platform.js';
 import ToolbarButton from './ToolbarButton.jsx';
@@ -50,6 +53,7 @@ export default function FormatMenu({ editor, onClose }) {
       underline: e.isActive('underline'),
       strike: e.isActive('strike'),
       highlight: e.getAttributes('noteHighlight').color ?? null,
+      textColor: currentTextColor(e),
       style: currentStyle(e),
       align: currentAlignment(e),
       font: currentFont(e),
@@ -93,6 +97,28 @@ export default function FormatMenu({ editor, onClose }) {
               active={state.highlight === color}
               onClick={() => toggleHighlight(editor, color)}
             />
+          ))}
+        </div>
+
+        <div className="text-colors" role="group" aria-label="Text colour">
+          <ToolbarButton
+            className="color-btn color-default"
+            label="Default Text Colour"
+            active={state.textColor === null}
+            onClick={() => toggleTextColor(editor, null)}
+          >
+            A
+          </ToolbarButton>
+          {TEXT_COLORS.map((color) => (
+            <ToolbarButton
+              key={color}
+              className={`color-btn text-color-${color}`}
+              label={`${capitalize(color)} Text`}
+              active={state.textColor === color}
+              onClick={() => toggleTextColor(editor, color)}
+            >
+              A
+            </ToolbarButton>
           ))}
         </div>
       </div>

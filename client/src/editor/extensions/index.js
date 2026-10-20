@@ -1,13 +1,16 @@
 import { TaskItem } from '@tiptap/extension-list';
 import { TableKit } from '@tiptap/extension-table';
 import { TextAlign } from '@tiptap/extension-text-align';
-import { FontFamily, TextStyle } from '@tiptap/extension-text-style';
+import { TextStyle } from '@tiptap/extension-text-style';
 import { Placeholder } from '@tiptap/extensions';
 import { StarterKit } from '@tiptap/starter-kit';
 import { AiCursor } from './AiCursor.js';
 import { NotesTaskList } from './checklist.js';
 import { DashedList, NotesBulletList } from './lists.js';
 import { MermaidDiagram } from './MermaidDiagram.js';
+import { NoteFontFamily } from './NoteFontFamily.js';
+import { NoteImage } from './NoteImage.js';
+import { NoteTextColor } from './NoteTextColor.js';
 import { NoteHighlight } from './NoteHighlight.js';
 import { NotesShortcuts } from './NotesShortcuts.js';
 
@@ -39,8 +42,10 @@ export const extensions = [
   TableKit.configure({ table: { resizable: false } }),
   TextAlign.configure({ types: ['heading', 'paragraph'] }),
   TextStyle,
-  FontFamily,
+  NoteFontFamily,
   NoteHighlight,
+  NoteTextColor,
+  NoteImage,
   MermaidDiagram,
   AiCursor,
   Placeholder.configure({
