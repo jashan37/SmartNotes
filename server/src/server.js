@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { ensureFileIndexes } from './services/fileStorage.js';
+import { keepAwake } from './services/keepAwake.js';
 import { logger } from './utils/logger.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -25,9 +26,16 @@ async function start() {
     logger.info(`API ready on http://localhost:${env.PORT} (${env.NODE_ENV})`);
   });
 
+  let stopKeepAwake = null;
+  if (env.KEEP_AWAKE) {
+    if (env.RENDER_EXTERNAL_URL) stopKeepAwake = keepAwake(env.RENDER_EXTERNAL_URL);
+    else logger.warn('KEEP_AWAKE is on, but RENDER_EXTERNAL_URL (the public address) is not set.');
+  }
+
   // Finish in-flight requests and close the database cleanly on Ctrl+C or a container stop.
   const shutdown = (signal) => {
     logger.info(`${signal} received, shutting down`);
+    stopKeepAwake?.();
     server.close(async () => {
       await disconnectDB();
       process.exit(0);

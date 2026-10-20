@@ -37,3 +37,7 @@ services:
         value: "200"
       - key: STORAGE_LIMIT_MB
         value: "50"
+      # Never sleep: the server visits its own address every 10 minutes (Render sets
+      # RENDER_EXTERNAL_URL). Uses 720-744 of the workspace's 750 free hours a month.
+      - key: KEEP_AWAKE
+        value: "true"

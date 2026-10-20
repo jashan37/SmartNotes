@@ -28,6 +28,11 @@ const envSchema = z.object({
   AI_DAILY_LIMIT: z.coerce.number().int().min(0).default(20),
   AI_MONTHLY_LIMIT: z.coerce.number().int().min(0).default(200),
   STORAGE_LIMIT_MB: z.coerce.number().min(0.1).default(50),
+
+  // Free hosting: visit the app's own address every 10 minutes so it never falls asleep
+  // (see services/keepAwake.js). Render sets RENDER_EXTERNAL_URL to the app's public address.
+  KEEP_AWAKE: z.stringbool().default(false),
+  RENDER_EXTERNAL_URL: z.url().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

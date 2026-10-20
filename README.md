@@ -113,6 +113,7 @@ Open http://localhost:5173 and create an account. The API runs on port 4000; Vit
 | `AI_DAILY_LIMIT` | `20` | AI requests per user per day (UTC) |
 | `AI_MONTHLY_LIMIT` | `200` | AI requests per user per month |
 | `STORAGE_LIMIT_MB` | `50` | Photo storage per user |
+| `KEEP_AWAKE` | `false` | `true` on Render: the server visits its own address (`RENDER_EXTERNAL_URL`, set by Render) every 10 minutes so the free plan never puts it to sleep |
 | `CORS_ORIGIN` | `http://localhost:5173` | Allowed browser origins (only needed if the client runs on another origin) |
 | `LOG_LEVEL` | `http` | `error`, `warn`, `info`, `http` or `debug` |
 
@@ -125,7 +126,7 @@ Open http://localhost:5173 and create an account. The API runs on port 4000; Vit
 2. **App: Render.** Sign in with GitHub, choose *New → Blueprint*, and pick this repository. `render.yaml` sets up everything; paste `MONGODB_URI` and `GEMINI_API_KEY` when asked. Render builds the client, starts the server, and gives you an `https://….onrender.com` address.
 3. Open the address, create your account, and share it.
 
-Free plan notes: Render puts the app to sleep after 15 minutes without visitors, and the first visit afterwards takes about a minute to wake it. Atlas M0 has 512 MB in total, which is why each user has a 50 MB photo limit.
+Free plan notes: Render puts a free app to sleep after 15 minutes without visitors, and the next visit takes about a minute. `render.yaml` turns on `KEEP_AWAKE`, so the app visits itself every 10 minutes and never sleeps. That uses 720–744 of the 750 free instance hours each workspace gets a month, so it should be the workspace's only always-on free web service. Atlas M0 has 512 MB in total, which is why each user has a 50 MB photo limit.
 
 ## REST API
 
