@@ -4,7 +4,9 @@ import { TextAlign } from '@tiptap/extension-text-align';
 import { FontFamily, TextStyle } from '@tiptap/extension-text-style';
 import { Placeholder } from '@tiptap/extensions';
 import { StarterKit } from '@tiptap/starter-kit';
+import { AiCursor } from './AiCursor.js';
 import { DashedList, NotesBulletList } from './lists.js';
+import { MermaidDiagram } from './MermaidDiagram.js';
 import { NoteHighlight } from './NoteHighlight.js';
 import { NotesShortcuts } from './NotesShortcuts.js';
 
@@ -38,6 +40,8 @@ export const extensions = [
   TextStyle,
   FontFamily,
   NoteHighlight,
+  MermaidDiagram,
+  AiCursor,
   Placeholder.configure({
     // Like a new Apple Note: an empty first line in Title style.
     placeholder: ({ node, pos }) => (pos === 0 && node.type.name === 'heading' ? 'Title' : ''),
