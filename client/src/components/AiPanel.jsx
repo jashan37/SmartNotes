@@ -332,9 +332,14 @@ export default function AiPanel({ noteId, editor, onClose, onBusyChange, style }
           <div className="ai-empty">
             <Sparkles className="ai-empty-icon" aria-hidden="true" />
             <p>The AI is off.</p>
-            <p className="ai-empty-hint">
-              Add your Gemini API key to <code>server/.env</code> as <code>GEMINI_API_KEY</code>.
-            </p>
+            {/* The setup hint is for developers running the app locally, not for visitors. */}
+            {import.meta.env.DEV ? (
+              <p className="ai-empty-hint">
+                Add your Gemini API key to <code>server/.env</code> as <code>GEMINI_API_KEY</code>.
+              </p>
+            ) : (
+              <p className="ai-empty-hint">It isn't available right now. Please try again later.</p>
+            )}
           </div>
         )}
 

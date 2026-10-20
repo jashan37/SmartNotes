@@ -1,5 +1,5 @@
 import { AgentError, runAgentTurn } from '../ai/agent.js';
-import { describeGeminiError, isAiConfigured } from '../ai/gemini.js';
+import { AI_OFF_MESSAGE, describeGeminiError, isAiConfigured } from '../ai/gemini.js';
 import { AiConversation } from '../models/aiConversation.model.js';
 import { Note } from '../models/note.model.js';
 import { refundAiRequest, reserveAiRequest } from '../services/usage.js';
@@ -51,7 +51,7 @@ export async function clearConversation(req, res) {
  */
 export async function sendMessage(req, res) {
   if (!isAiConfigured()) {
-    throw new ApiError(503, 'The AI is off. Add GEMINI_API_KEY to server/.env.');
+    throw new ApiError(503, AI_OFF_MESSAGE);
   }
 
   const { id } = req.validated.params;

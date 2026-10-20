@@ -55,6 +55,13 @@ export function outputImage(interaction) {
   );
 }
 
+// Setup problems (the key, the model) are for whoever runs the server. Locally the message says
+// what to fix; on the live site visitors get a plain message and the details go to the log.
+const setupProblem = (hint) =>
+  env.NODE_ENV === 'production' ? "The AI isn't available right now. Please try again later." : hint;
+
+export const AI_OFF_MESSAGE = setupProblem('The AI is off. Add GEMINI_API_KEY to server/.env.');
+
 // A short, user-facing explanation for errors from the Gemini API (by HTTP status).
 export function describeGeminiError(err) {
   switch (err.status) {
@@ -62,9 +69,9 @@ export function describeGeminiError(err) {
       return `The AI request was rejected: ${err.message}`;
     case 401:
     case 403:
-      return 'The AI key was rejected. Check GEMINI_API_KEY in server/.env.';
+      return setupProblem('The AI key was rejected. Check GEMINI_API_KEY in server/.env.');
     case 404:
-      return `The AI model "${env.AI_MODEL}" isn't available for this key. Set AI_MODEL in server/.env.`;
+      return setupProblem(`The AI model "${env.AI_MODEL}" isn't available for this key. Set AI_MODEL in server/.env.`);
     case 429:
       return 'The AI usage limit for this key was reached. Wait a minute (or check your Gemini plan) and try again.';
     default:

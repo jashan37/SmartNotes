@@ -1,4 +1,4 @@
-import { describeGeminiError, isAiConfigured } from '../ai/gemini.js';
+import { AI_OFF_MESSAGE, describeGeminiError, isAiConfigured } from '../ai/gemini.js';
 import { imageToNoteHtml, speechToText } from '../ai/media.js';
 import { refundAiRequest, reserveAiRequest } from '../services/usage.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -6,7 +6,7 @@ import { detectAudioType, detectImageType } from '../utils/fileType.js';
 import { logger } from '../utils/logger.js';
 
 function requireAi() {
-  if (!isAiConfigured()) throw new ApiError(503, 'The AI is off. Add GEMINI_API_KEY to server/.env.');
+  if (!isAiConfigured()) throw new ApiError(503, AI_OFF_MESSAGE);
 }
 
 // Stops the Gemini request if the browser goes away (cancelled upload, closed tab).
