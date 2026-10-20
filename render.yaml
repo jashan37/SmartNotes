@@ -6,6 +6,8 @@ services:
     name: smartnotes
     runtime: node
     plan: free
+    # Closest free region to the MongoDB Atlas cluster (AWS Mumbai).
+    region: singapore
     branch: final
     # Dev dependencies (Vite) are needed to build the client, even though NODE_ENV is production.
     buildCommand: npm ci --include=dev && npm run build
