@@ -19,9 +19,9 @@ This branch (`final`) is a fresh start. It currently contains the note editor, t
 - Markdown-style shortcuts while typing: `* ` bullets, `- ` dashes, `1. ` numbers, `[ ] ` checklist
 - Light and dark mode (follows the system setting)
 
-**AI assistant** (side panel, powered by the Claude API)
+**AI assistant** (side panel, powered by the Google Gemini API)
 - Ask it to write, rewrite, summarise, fix, reorganise or format the note; it edits the note directly and you watch the text appear as it writes
-- Researches the web (search and page reading) and writes findings into the note with a Sources list
+- Researches topics (Wikipedia search and reading web pages) and writes findings into the note with a Sources list
 - Creates tables, checklists and Mermaid diagrams (flowcharts, sequence diagrams, mind maps, timelines…)
 - Shows its work like a coding assistant: searches run, pages read, and each edit with a `+added −removed` line count
 - Everything one request changed is a single undo step, and each request gets an "Undo these changes" button
@@ -42,7 +42,7 @@ This branch (`final`) is a fresh start. It currently contains the note editor, t
 | Validation | Zod |
 | Security | Helmet, CORS, express-rate-limit |
 | Logging | Winston (app logs) + Morgan (HTTP request logs) |
-| AI | Claude API (`@anthropic-ai/sdk`): Claude Opus 5.5 with web search and web fetch |
+| AI | Google Gemini API (`@google/genai`, Interactions API), with research tools that run on our server |
 | Client | React 19, Vite |
 | Editor | TipTap 3 (ProseMirror), Mermaid for diagrams |
 
@@ -104,9 +104,9 @@ Then open http://localhost:4000.
 | `MONGODB_URI` | `mongodb://127.0.0.1:27017/smartnotes_final` | MongoDB connection string |
 | `CORS_ORIGIN` | `http://localhost:5173` | Allowed browser origins, comma-separated |
 | `LOG_LEVEL` | `http` | `error`, `warn`, `info`, `http` or `debug` |
-| `ANTHROPIC_API_KEY` | (empty) | Claude API key from console.anthropic.com. Without it the app works and the AI panel says the AI is off. |
-| `AI_MODEL` | `claude-opus-5-5` | Claude model the assistant uses |
-| `AI_EFFORT` | `medium` | `low` to `max`: higher is more thorough, slower and more expensive |
+| `GEMINI_API_KEY` | (empty) | Gemini API key from aistudio.google.com/apikey. Without it the app works and the AI panel says the AI is off. |
+| `AI_MODEL` | `gemini-3.5-flash-lite` | Gemini model the assistant uses. `gemini-3.6-flash` or `gemini-3.8-flash` write better but are slower and have smaller free limits. |
+| `AI_THINKING` | `low` | `low`, `medium` or `high`: how much the model thinks before answering |
 
 In development the server restarts by itself when `server/.env` changes.
 
@@ -169,17 +169,19 @@ JSON response, or any error → central error handler → safe JSON error
 The server runs an **agent loop** (`server/src/ai/agent.js`) for each message:
 
 1. The browser sends the prompt and the note's current HTML.
-2. The server calls Claude with the conversation so far and these tools:
-   - `edit_note` (exact find-and-replace on the note's HTML), `append_to_note`, `write_note` and `view_note`, which run on our server
-   - `web_search` and `web_fetch`, which run on Anthropic's servers
-3. Claude's reply streams back. While it writes a tool's HTML, the server builds a live preview of the note and streams it to the browser, which shows it with a blinking cursor where the AI is writing.
-4. The server runs the requested tools on its copy of the note, sends the results back to Claude, and repeats until Claude answers without using a tool.
-5. The chat is saved in MongoDB (`AiConversation`). The browser turns all the changes into one undo step and autosaves the note as usual.
+2. The server calls Gemini (Interactions API) with these tools, all of which run on our server:
+   - `edit_note` (exact find-and-replace on the note's HTML), `append_to_note`, `write_note`, `view_note`
+   - `web_search` (searches Wikipedia) and `read_webpage` (downloads a public page and extracts its text)
+3. Gemini's reply streams back. Before an edit is applied, the server replays it into the note a few characters at a time, so the user watches the AI write (with a blinking cursor).
+4. The server runs the requested tools on its copy of the note, sends the results back, and repeats until Gemini answers without calling a tool.
+5. Gemini keeps the conversation on its side; we store the last interaction id (`previous_interaction_id`) and the chat transcript in MongoDB (`AiConversation`). The browser turns all the changes into one undo step and autosaves the note as usual.
+6. When Google's rate limit is hit (common on the free tier), the request is retried after 10, 20 and 40 seconds.
 
 Progress reaches the browser as Server-Sent Events: `text`, `status`, `search`, `search_results`, `fetch`, `fetch_result`, `edit_start`, `note` (live preview), `edit`, `edit_error`, `done` and `error`.
 
 Safety:
 - Tool input is validated with Zod before it runs.
+- `read_webpage` refuses private and local addresses (localhost, 10.x, 192.168.x, cloud metadata…) and re-checks every redirect, so prompts can't make the server probe its own network (SSRF).
 - Everything the AI writes goes through the editor's schema, so scripts and unknown HTML are dropped.
 - Chat replies are sanitised with DOMPurify.
 - Mermaid runs with `securityLevel: 'strict'`.
