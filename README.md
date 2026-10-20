@@ -9,7 +9,7 @@
 ## Features
 
 **Notes, the Apple Notes way**
-- Sign up and sign in; each person sees only their own notes
+- A landing page for new visitors, then sign up and sign in; each person sees only their own notes
 - Notes list with search, pinned notes and Apple-style date sections (Today, Yesterday, Previous 7 Days…)
 - Panels you can resize by dragging (notes list and AI panel); the app remembers the widths
 - On phones: list → note → AI, one screen at a time, with a back button
@@ -73,9 +73,9 @@ SmartNotes/
 │       └── utils/
 └── client/                  # React app
     └── src/
-        ├── App.jsx, router.js       # pages: sign in, notes, shared copy
+        ├── App.jsx, router.js       # pages: landing, sign in, notes, shared copy
         ├── auth/                    # who is signed in + usage
-        ├── screens/                 # AuthScreen, NotesApp, SharedNoteScreen
+        ├── screens/                 # LandingScreen, AuthScreen, NotesApp, SharedNoteScreen
         ├── components/              # sidebar, note view, toolbar, AI panel, dialogs
         ├── editor/                  # TipTap extensions and formatting
         ├── hooks/                   # autosave, AI chat, speech, media queries

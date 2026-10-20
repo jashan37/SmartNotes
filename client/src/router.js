@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 // A tiny router: the app only has a handful of pages, so a dependency isn't worth it.
 //   /login, /signup     sign in / create an account
-//   /                   the notes (on phones: the list)
+//   /                   signed out: the landing page; signed in: the notes (on phones: the list)
 //   /notes/:id          one note
 //   /s/:token           a shared copy of a note
 
@@ -22,6 +22,7 @@ function parse(location) {
   if ((match = pathname.match(/^\/notes\/([a-f\d]{24})\/?$/i))) return { page: 'notes', noteId: match[1] };
   if (pathname === '/login') return { page: 'login', next: params.get('next') };
   if (pathname === '/signup') return { page: 'signup', next: params.get('next') };
+  if (pathname === '/') return { page: 'home', noteId: null };
   return { page: 'notes', noteId: null };
 }
 

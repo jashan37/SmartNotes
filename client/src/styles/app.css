@@ -611,6 +611,16 @@ body.is-resizing .resize-handle:active {
   text-align: center;
 }
 
+.auth-home {
+  display: flex;
+  border-radius: 14px;
+  transition: transform 0.2s ease;
+}
+
+.auth-home:hover {
+  transform: scale(1.04);
+}
+
 .auth-brand h1 {
   margin: 12px 0 4px;
   font-size: 28px;

@@ -1,6 +1,7 @@
 import { LogOut } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthContext.jsx';
+import { navigate } from '../router.js';
 import Popover from './Popover.jsx';
 
 const initials = (name = '') =>
@@ -40,6 +41,12 @@ export default function AccountMenu() {
     setOpen((value) => !value);
   };
 
+  // Leave the note first (so pending edits save), then sign out to the home page.
+  const signOut = async () => {
+    navigate('/', { replace: true });
+    await logout();
+  };
+
   const ai = usage?.ai;
   const storage = usage?.storage;
 
@@ -77,7 +84,7 @@ export default function AccountMenu() {
           </div>
         )}
 
-        <button type="button" className="menu-item plain sign-out" onClick={logout}>
+        <button type="button" className="menu-item plain sign-out" onClick={signOut}>
           <LogOut className="menu-icon" aria-hidden="true" />
           Sign Out
         </button>

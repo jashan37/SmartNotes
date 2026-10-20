@@ -3,6 +3,7 @@ import { useAuth } from './auth/AuthContext.jsx';
 import StatusScreen from './components/StatusScreen.jsx';
 import { navigate, safeNext, useRoute } from './router.js';
 import AuthScreen from './screens/AuthScreen.jsx';
+import LandingScreen from './screens/LandingScreen.jsx';
 import NotesApp from './screens/NotesApp.jsx';
 import SharedNoteScreen from './screens/SharedNoteScreen.jsx';
 
@@ -35,8 +36,8 @@ export default function App() {
 
   if (auth.status === 'signed-out') {
     if (onAuthPage) return <AuthScreen mode={route.page} next={route.next} />;
-    const here = window.location.pathname;
-    return <Redirect to={here === '/' ? '/login' : `/login?next=${encodeURIComponent(here)}`} />;
+    if (route.page === 'home') return <LandingScreen />;
+    return <Redirect to={`/login?next=${encodeURIComponent(window.location.pathname)}`} />;
   }
 
   if (onAuthPage) return <Redirect to={safeNext(route.next)} />;

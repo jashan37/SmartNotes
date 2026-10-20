@@ -49,7 +49,17 @@ export default function AuthScreen({ mode, next }) {
     <div className="auth-screen">
       <main className="auth-card">
         <div className="auth-brand">
-          <Logo size={56} />
+          <a
+            href="/"
+            className="auth-home"
+            aria-label="SmartNotes home"
+            onClick={(event) => {
+              event.preventDefault();
+              navigate('/');
+            }}
+          >
+            <Logo size={56} />
+          </a>
           <h1>SmartNotes</h1>
           <p className="auth-tagline">Your notes, with an AI that writes alongside you.</p>
         </div>
