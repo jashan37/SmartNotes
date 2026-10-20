@@ -1,0 +1,30 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
+
+// Load server/.env when it exists (Node's built-in loader, no dotenv needed).
+const envFile = fileURLToPath(new URL('../../.env', import.meta.url));
+if (existsSync(envFile)) process.loadEnvFile(envFile);
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  MONGODB_URI: z.string().trim().min(1).default('mongodb://127.0.0.1:27017/smartnotes'),
+  // Comma-separated list of origins allowed to call the API from a browser.
+  CORS_ORIGIN: z.string().default('http://localhost:5173'),
+  LOG_LEVEL: z.enum(['error', 'warn', 'info', 'http', 'debug']).default('http'),
+});
+
+const parsed = envSchema.safeParse(process.env);
+
+// Fail fast: a bad config should stop the server at startup, not cause odd errors later.
+if (!parsed.success) {
+  console.error(`Invalid environment configuration:\n${z.prettifyError(parsed.error)}`);
+  process.exit(1);
+}
+
+export const env = {
+  ...parsed.data,
+  isProduction: parsed.data.NODE_ENV === 'production',
+  corsOrigins: parsed.data.CORS_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean),
+};

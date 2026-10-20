@@ -1,0 +1,11 @@
+import { rateLimit } from 'express-rate-limit';
+import { ApiError } from '../utils/ApiError.js';
+
+// Autosave sends a request every few hundred ms while typing, so the limit is per minute and generous.
+export const apiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 300,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (req, res, next) => next(ApiError.tooManyRequests()),
+});
