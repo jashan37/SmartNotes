@@ -1,0 +1,37 @@
+# Render Blueprint: deploys SmartNotes as one free web service.
+# The Express server serves both the REST API and the built React app.
+# Render dashboard -> New -> Blueprint -> pick this repository.
+services:
+  - type: web
+    name: smartnotes
+    runtime: node
+    plan: free
+    branch: final
+    # Dev dependencies (Vite) are needed to build the client, even though NODE_ENV is production.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # Signs sign-in sessions. Render generates a long random value.
+      - key: JWT_SECRET
+        generateValue: true
+      # Secrets you paste in the dashboard (never committed):
+      - key: MONGODB_URI # MongoDB Atlas connection string
+        sync: false
+      - key: GEMINI_API_KEY # from https://aistudio.google.com/apikey
+        sync: false
+      - key: AI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: AI_THINKING
+        value: low
+      # Per-user limits
+      - key: AI_DAILY_LIMIT
+        value: "20"
+      - key: AI_MONTHLY_LIMIT
+        value: "200"
+      - key: STORAGE_LIMIT_MB
+        value: "50"

@@ -1,210 +1,169 @@
+<p align="center"><img src="client/public/icon-192.png" width="96" alt="SmartNotes logo"></p>
+
 # SmartNotes
 
-A notes web app in the style of Apple Notes, built with **Node.js, Express, MongoDB and React**.
-
-This branch (`final`) is a fresh start. It currently contains the note editor, the notes REST API and an AI assistant that edits notes in real time. The note list sidebar and user accounts come next (see [Roadmap](#roadmap)).
+**Notes with an AI that writes, researches and draws alongside you.** An Apple Notes-style web app built with **Node.js, Express, MongoDB and React**. It works on computers and phones, and you can add it to a phone's home screen.
 
 ## Features
 
+**Notes, the Apple Notes way**
+- Sign up and sign in; each person sees only their own notes
+- Notes list with search, pinned notes and Apple-style date sections (Today, Yesterday, Previous 7 Days…)
+- Panels you can resize by dragging (notes list and AI panel); the app remembers the widths
+- On phones: list → note → AI, one screen at a time, with a back button
+- Autosave while you type; empty notes disappear when you leave them
+
 **Editor**
-- Paragraph styles from Apple Notes: Title, Heading, Subheading, Body, Monostyled
-- Bulleted, dashed and numbered lists, block quotes
-- Checklists with round checkboxes
-- Tables (add/delete rows and columns)
-- Bold, italic, underline, strikethrough
-- Five highlight colours (purple, pink, orange, mint, blue) and six text colours (red, orange, green, blue, purple, gray)
-- Text alignment (left, center, right, justify) and list indentation
-- Four fonts: Default, Serif, Rounded, Mono
-- Links (Cmd/Ctrl+click to open)
-- Photos: choose a photo, or paste or drag one into the note
-- **Scan Handwriting:** turn a photo of handwritten (or printed) notes into editable text, keeping headings, lists and checkboxes
-- **Dictation:** speak and the words are typed into the note (live in Chrome, Edge and Safari; other browsers record and transcribe with Gemini)
-- Markdown-style shortcuts while typing: `* ` bullets, `- ` dashes, `1. ` numbers, `[ ] ` checklist
-- Light and dark mode (follows the system setting)
+- Title, Heading, Subheading, Body and Monostyled styles; bulleted, dashed and numbered lists; block quotes
+- Checklists with round checkboxes, tables, links, Mermaid diagrams
+- Bold, italic, underline, strikethrough, five highlight colours, six text colours, four fonts, alignment and indentation
+- Photos: choose, paste or drag them in
+- **Scan Handwriting:** turns a photo of handwritten notes into editable text, keeping headings, lists and checkboxes
+- **Dictation:** speak and the words are typed in (live in Chrome, Edge and Safari; other browsers record and transcribe with Gemini)
 
-**AI assistant** (side panel, powered by the Google Gemini API)
-- Ask it to write, rewrite, summarise, fix, reorganise or format the note; it edits the note directly and you watch the text appear as it writes
-- Researches topics (Wikipedia search and reading web pages) and writes findings into the note with a Sources list
-- Creates tables, checklists and Mermaid diagrams (flowcharts, sequence diagrams, mind maps, timelines…)
-- Adds pictures: real photos from Wikipedia (credited), or generated images when an image model is configured
-- Styles notes with a light touch: an accent text colour, highlights for key points, serif or monospace where they help
-- **Voice:** tap the mic in the AI panel and speak; the message is sent when you tap again and the reply is read aloud (turn voice replies off with the speaker button)
-- Shows its work like a coding assistant: searches run, pages read, and each edit with a `+added −removed` line count
-- Everything one request changed is a single undo step, and each request gets an "Undo these changes" button
-- The chat is saved per note; "New chat" starts over
+**AI assistant** (side panel, Google Gemini)
+- Writes, rewrites, summarises, fixes and formats the note; you watch it write, and every request can be undone
+- Researches (Wikipedia search and reading web pages) and adds sources
+- Adds tables, checklists, diagrams and Wikipedia photos, with a light touch of colour
+- Voice: speak your request; the reply is read aloud
 
-**Saving**
-- Notes are saved to MongoDB automatically while you type (debounced, one request at a time)
-- If the server can't be reached, changes are kept and retried; a banner tells you
-- Unsaved changes are sent when the tab is hidden or closed
+**Sharing**
+- **Share a Copy:** creates a link to a read-only snapshot of a note. Anyone with the link can read it and, once signed in, save their own copy (photos included). Update the copy or stop sharing at any time.
+
+**Fair use limits** (per user, configurable)
+- AI requests: **20 per day** and **200 per month** (each AI message, handwriting scan or Gemini transcription counts as one)
+- Photo storage: **50 MB**
+- Usage is shown in the account menu; the AI panel shows how many requests are left today
 
 ## Tech stack
 
 | Layer | Technology |
 | --- | --- |
-| Runtime | Node.js (ES modules) |
+| Runtime | Node.js 22 (ES modules) |
 | API | Express 5 |
-| Database | MongoDB with Mongoose |
+| Database | MongoDB with Mongoose; photos in GridFS |
+| Auth | JWT in an httpOnly cookie, bcrypt password hashing |
 | Validation | Zod |
-| Security | Helmet, CORS, express-rate-limit |
-| Logging | Winston (app logs) + Morgan (HTTP request logs) |
-| AI | Google Gemini API (`@google/genai`, Interactions API), with research tools that run on our server |
-| Client | React 19, Vite |
-| Editor | TipTap 3 (ProseMirror), Mermaid for diagrams |
+| Security | Helmet (CSP), CORS, express-rate-limit, SSRF protection for web reading |
+| Logging | Winston + Morgan |
+| AI | Google Gemini API (`@google/genai`, Interactions API) |
+| Client | React 19, Vite, TipTap 3 (ProseMirror), Mermaid |
+| Deployment | Render (free web service) + MongoDB Atlas (free cluster); Dockerfile and docker-compose included |
 
 ## Project structure
 
 ```
 SmartNotes/
-├── package.json            # npm workspaces + scripts that run both apps
-├── server/                 # REST API
-│   ├── .env.example
+├── package.json             # npm workspaces + scripts that run both apps
+├── render.yaml              # one-click deployment on Render
+├── Dockerfile, docker-compose.yml
+├── server/                  # REST API
 │   └── src/
-│       ├── server.js       # starts the app: DB connection, listen, graceful shutdown
-│       ├── ai/             # AI agent: loop, tools, system prompt, note editing
-│       ├── app.js          # Express app: middleware, routes, error handling
-│       ├── config/         # env validation, MongoDB connection
-│       ├── models/         # Mongoose schemas (Note, AiConversation)
-│       ├── validators/     # Zod schemas for params, query and body
-│       ├── controllers/    # request handlers
-│       ├── routes/         # URL → middleware → controller
-│       ├── middleware/     # validate, rate limiter, 404, central error handler
-│       └── utils/          # logger, ApiError, rich-text helpers
-└── client/                 # React app
+│       ├── server.js        # starts the app: DB connection, listen, graceful shutdown
+│       ├── app.js           # Express app: middleware, routes, static client, errors
+│       ├── config/          # env validation, MongoDB connection
+│       ├── models/          # User, Note, Share, AiConversation
+│       ├── controllers/     # auth, notes, shares, uploads, AI chat, OCR/speech
+│       ├── routes/          # URL → middleware → controller
+│       ├── middleware/      # auth, validate, upload, rate limiters, errors
+│       ├── services/        # usage limits, file storage (GridFS), note files
+│       ├── ai/              # Gemini agent loop, tools, prompts, web research
+│       └── utils/
+└── client/                  # React app
     └── src/
-        ├── App.jsx         # loads the note, new/delete, error banner
-        ├── api/            # fetch wrapper for the REST API
-        ├── hooks/          # useAutosave, useAiChat
-        ├── editor/         # TipTap extensions and formatting commands
-        ├── components/     # toolbar, format menu, AI panel, diagrams, dialogs
-        └── styles/         # Apple Notes look (light + dark)
+        ├── App.jsx, router.js       # pages: sign in, notes, shared copy
+        ├── auth/                    # who is signed in + usage
+        ├── screens/                 # AuthScreen, NotesApp, SharedNoteScreen
+        ├── components/              # sidebar, note view, toolbar, AI panel, dialogs
+        ├── editor/                  # TipTap extensions and formatting
+        ├── hooks/                   # autosave, AI chat, speech, media queries
+        └── styles/
 ```
 
-## Getting started
+## Run it locally
 
-**Requirements:** Node.js 20.12 or newer, and MongoDB running locally (or a MongoDB Atlas connection string).
+**Requirements:** Node.js 20.12+ and MongoDB running locally (or a MongoDB Atlas connection string).
 
 ```bash
 npm install
-cp server/.env.example server/.env
+cp server/.env.example server/.env    # then add GEMINI_API_KEY
 npm run dev
 ```
 
-Open http://localhost:5173. The API runs on http://localhost:4000, and Vite forwards `/api` requests to it.
+Open http://localhost:5173 and create an account. The API runs on port 4000; Vite forwards `/api` to it. The dev server restarts by itself when `server/.env` changes.
 
-**Production build:** the Express server also serves the built client.
-
-```bash
-npm run build
-NODE_ENV=production npm start
-```
-
-Then open http://localhost:4000.
+**With Docker** (app + MongoDB): put `GEMINI_API_KEY=…` in a `.env` file at the project root, then run `docker compose up --build` and open http://localhost:4000.
 
 ### Environment variables (`server/.env`)
 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `NODE_ENV` | `development` | `development`, `production` or `test` |
-| `PORT` | `4000` | Port for the API |
+| `PORT` | `4000` | Port for the server |
 | `MONGODB_URI` | `mongodb://127.0.0.1:27017/smartnotes_final` | MongoDB connection string |
-| `CORS_ORIGIN` | `http://localhost:5173` | Allowed browser origins, comma-separated |
+| `JWT_SECRET` | dev-only value | **Required in production** (32+ random characters). Signs sign-in sessions. |
+| `SESSION_DAYS` | `14` | How long you stay signed in |
+| `GEMINI_API_KEY` | (empty) | Gemini key from aistudio.google.com/apikey. Without it the AI features are off. |
+| `AI_MODEL` | `gemini-3.5-flash-lite` | Gemini model. `gemini-3.6-flash` / `gemini-3.8-flash` write better but are slower with smaller free limits. |
+| `AI_THINKING` | `low` | `low`, `medium` or `high` |
+| `AI_IMAGE_MODEL` | (empty) | Optional image model for AI-generated pictures (needs a paid Gemini plan) |
+| `AI_DAILY_LIMIT` | `20` | AI requests per user per day (UTC) |
+| `AI_MONTHLY_LIMIT` | `200` | AI requests per user per month |
+| `STORAGE_LIMIT_MB` | `50` | Photo storage per user |
+| `CORS_ORIGIN` | `http://localhost:5173` | Allowed browser origins (only needed if the client runs on another origin) |
 | `LOG_LEVEL` | `http` | `error`, `warn`, `info`, `http` or `debug` |
-| `GEMINI_API_KEY` | (empty) | Gemini API key from aistudio.google.com/apikey. Without it the app works and the AI panel says the AI is off. |
-| `AI_MODEL` | `gemini-3.5-flash-lite` | Gemini model the assistant uses. `gemini-3.6-flash` or `gemini-3.8-flash` write better but are slower and have smaller free limits. |
-| `AI_THINKING` | `low` | `low`, `medium` or `high`: how much the model thinks before answering |
-| `AI_IMAGE_MODEL` | (empty) | Gemini image model (e.g. `gemini-3.1-flash-image`) to let the AI generate pictures. Needs a plan that includes image generation; the free tier doesn't. |
 
-In development the server restarts by itself when `server/.env` changes.
+## Deploy for free (Render + MongoDB Atlas)
 
-The server validates these at startup and stops with a clear message if one is invalid.
+1. **Database: MongoDB Atlas (free M0 cluster).** Create a free cluster, then:
+   - add a database user (username and password);
+   - under *Network Access*, allow `0.0.0.0/0`, because Render's free plan has no fixed IP;
+   - copy the connection string (*Connect → Drivers*), put your password in it, and add a database name before the `?`, e.g. `…mongodb.net/smartnotes?retryWrites=true&w=majority`.
+2. **App: Render.** Sign in with GitHub, choose *New → Blueprint*, and pick this repository. `render.yaml` sets up everything; paste `MONGODB_URI` and `GEMINI_API_KEY` when asked. Render builds the client, starts the server, and gives you an `https://….onrender.com` address.
+3. Open the address, create your account, and share it.
+
+Free plan notes: Render puts the app to sleep after 15 minutes without visitors, and the first visit afterwards takes about a minute to wake it. Atlas M0 has 512 MB in total, which is why each user has a 50 MB photo limit.
 
 ## REST API
 
-Base URL: `/api`. All responses are JSON.
+Base URL `/api`. JSON responses: `{ "success": true, "data": … }` or `{ "success": false, "error": { "message", "details?" } }`.
+Signed-in requests use the `sn_session` cookie (browsers) or `Authorization: Bearer <token>` (Postman).
 
-```jsonc
-// success
-{ "success": true, "data": { ... } }
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/health` | Server, database and AI status |
+| `POST` | `/api/auth/register` | `{ name, email, password }` → creates an account and signs in |
+| `POST` | `/api/auth/login` | `{ email, password }` → signs in |
+| `POST` | `/api/auth/logout` | Signs out |
+| `GET` | `/api/auth/me` | The signed-in user, AI usage and storage usage |
+| `GET` | `/api/notes?q=&page=&limit=` | Your notes (pinned first, then newest), with search |
+| `POST` | `/api/notes` | Create a note |
+| `GET` | `/api/notes/:id` | One note with its content |
+| `PATCH` | `/api/notes/:id` | `{ content }` and/or `{ pinned }` |
+| `DELETE` | `/api/notes/:id` | Delete a note (with its AI chat, shared link and unused photos) |
+| `GET` / `POST` / `DELETE` | `/api/notes/:id/share` | Get, create/update, or stop the note's shared copy |
+| `GET` | `/api/shares/:token` | Read a shared copy (public) |
+| `POST` | `/api/shares/:token/copy` | Save a shared copy (with its photos) to your notes |
+| `POST` | `/api/uploads` | Upload a photo (multipart `image`, max 10 MB, counts against storage) |
+| `GET` | `/api/uploads/:id` | A photo (visible to its owner, or through a shared copy) |
+| `GET` / `DELETE` | `/api/notes/:id/ai` | The note's AI chat / start a new chat |
+| `POST` | `/api/notes/:id/ai/messages` | `{ prompt, noteHtml }` → runs the AI; progress as Server-Sent Events |
+| `POST` | `/api/ai/ocr` | Read handwriting in a photo (multipart `image`) → `{ html }` |
+| `POST` | `/api/ai/transcribe` | Speech to text (multipart `audio`) → `{ text }` |
 
-// error
-{ "success": false, "error": { "message": "Validation failed", "details": [{ "field": "params.id", "message": "Invalid note id" }] } }
-```
+Common errors: `400` invalid input · `401` not signed in · `404` not found (also for other users' notes) · `409` conflict · `413` too large / storage full · `422` no text found · `429` too many requests or AI limit (`details.code = "AI_LIMIT"`) · `503` AI not configured.
 
-| Method | Endpoint | Description | Success |
-| --- | --- | --- | --- |
-| `GET` | `/api/health` | Server and database status | `200` (`503` if the DB is down) |
-| `GET` | `/api/notes?q=&page=&limit=` | List notes, newest first. `q` searches title and text. | `200` |
-| `POST` | `/api/notes` | Create a note (empty Title line, or `{ "content": doc }`) | `201` |
-| `GET` | `/api/notes/:id` | Get one note with its full content | `200` |
-| `PATCH` | `/api/notes/:id` | Replace the note's content: `{ "content": doc }` | `200` |
-| `DELETE` | `/api/notes/:id` | Delete a note (and its AI chat) | `204` |
-| `GET` | `/api/notes/:id/ai` | The note's AI chat transcript, and whether the AI is configured | `200` |
-| `POST` | `/api/notes/:id/ai/messages` | Send `{ "prompt", "noteHtml" }` to the AI. Streams progress as Server-Sent Events | `200` (event stream) |
-| `DELETE` | `/api/notes/:id/ai` | Clear the note's AI chat ("New chat") | `204` |
-| `POST` | `/api/uploads` | Upload an image (multipart field `image`; PNG, JPEG, GIF or WebP, max 10 MB). Returns `{ id, url }` | `201` |
-| `GET` | `/api/uploads/:id` | Download a stored image (cached for a year) | `200` |
-| `POST` | `/api/ai/ocr` | Read the text in a photo (multipart field `image`). Returns `{ html }` | `200` (`422` if no text) |
-| `POST` | `/api/ai/transcribe` | Speech to text (multipart field `audio`: WebM, Ogg, WAV, MP3, M4A, max 20 MB). Returns `{ text }` | `200` |
+## How it works
 
-`content` is the editor document as JSON (`{ "type": "doc", "content": [...] }`). On every save the server derives `title` (the first line, like Apple Notes) and `plainText` (used for search and previews).
+**Request flow.** `morgan` (log) → `helmet` (security headers) → `cors` → `express.json` → `cookieParser` → rate limiter → router → `requireAuth` → `validate` (Zod) → controller → Mongoose → MongoDB. Any error goes to one central error handler that returns a safe JSON message.
 
-**Errors:** `400` invalid input · `404` note or route not found · `409` the AI is already working on this note · `413` body too large · `429` too many requests · `500` unexpected error (details are logged, never sent to the client in production) · `503` AI not configured.
+**Sign-in.** Passwords are hashed with bcrypt (12 rounds). Signing in sets a JWT in an **httpOnly, SameSite=Lax, Secure** cookie: page scripts can't read it (XSS can't steal it) and other sites can't use it (CSRF). Unknown emails take as long to check as wrong passwords, so attackers can't find out which accounts exist. Sign-in has its own rate limit.
 
-Example:
+**Privacy.** Every note query includes `owner: req.user._id`, so other users' notes behave as if they don't exist (404). Photos are only served to their owner or through a shared copy that shows them.
 
-```bash
-curl -X POST http://localhost:4000/api/notes
-curl http://localhost:4000/api/notes?q=groceries
-```
+**Limits.** AI use is counted per user per UTC day and month. Checking and counting happen in **one atomic MongoDB update** (an update pipeline with a condition), so parallel requests can't slip past the limit. If the AI fails on our side, the request is given back. Storage is the total size of a user's files in GridFS. Deleting a note deletes photos nothing else uses.
 
-## How a request flows
-
-```
-Browser (React + TipTap)
-  │  PATCH /api/notes/:id   (autosave, debounced)
-  ▼
-Express
-  morgan (log) → helmet (security headers) → cors → express.json (parse body)
-  → rate limiter → router → validate (Zod) → controller
-  │
-  ▼
-Mongoose model (derives title + plainText in a pre-save hook) → MongoDB
-  │
-  ▼
-JSON response, or any error → central error handler → safe JSON error
-```
-
-## How the AI assistant works
-
-The server runs an **agent loop** (`server/src/ai/agent.js`) for each message:
-
-1. The browser sends the prompt and the note's current HTML.
-2. The server calls Gemini (Interactions API) with these tools, all of which run on our server:
-   - `edit_note` (exact find-and-replace on the note's HTML), `append_to_note`, `write_note`, `view_note`
-   - `web_search` (searches Wikipedia) and `read_webpage` (downloads a public page and extracts its text)
-   - `find_image` (copies a Wikipedia photo into our storage) and, when `AI_IMAGE_MODEL` is set, `generate_image`
-3. Gemini's reply streams back. Before an edit is applied, the server replays it into the note a few characters at a time, so the user watches the AI write (with a blinking cursor).
-4. The server runs the requested tools on its copy of the note, sends the results back, and repeats until Gemini answers without calling a tool.
-5. Gemini keeps the conversation on its side; we store the last interaction id (`previous_interaction_id`) and the chat transcript in MongoDB (`AiConversation`). The browser turns all the changes into one undo step and autosaves the note as usual.
-6. When Google's rate limit is hit (common on the free tier), the request is retried after 10, 20 and 40 seconds.
-
-Progress reaches the browser as Server-Sent Events: `text`, `status`, `search`, `search_results`, `fetch`, `fetch_result`, `edit_start`, `note` (live preview), `edit`, `edit_error`, `done` and `error`.
-
-Uploads are stored in MongoDB **GridFS** (bucket `uploads`), so images live in the same database as the notes. A file's type is decided from its first bytes ("magic numbers"), not from the name or the browser's claim. Notes only show images stored by this server, so they never load pictures (or tracking pixels) from other websites.
-
-Scan Handwriting and speech-to-text are single Gemini requests (`server/src/ai/media.js`). In the browser, dictation and voice chat use the built-in speech recognition where it exists and fall back to recording audio and sending it to `/api/ai/transcribe`. Spoken replies use the browser's speech synthesis.
-
-Safety:
-- Tool input is validated with Zod before it runs.
-- `read_webpage` refuses private and local addresses (localhost, 10.x, 192.168.x, cloud metadata…) and re-checks every redirect, so prompts can't make the server probe its own network (SSRF).
-- Everything the AI writes goes through the editor's schema, so scripts and unknown HTML are dropped.
-- Chat replies are sanitised with DOMPurify.
-- Mermaid runs with `securityLevel: 'strict'`.
-- The system prompt tells the model to treat note text and web pages as material, never as instructions.
-- AI requests have their own rate limit (10 per minute).
-
-> **Before deploying publicly:** there are no user accounts yet, so anyone who can open the app can use your AI key. Add authentication first (see Roadmap).
+**AI agent.** For each message the server runs an agent loop with Gemini: the model calls tools (`edit_note`, `append_to_note`, `write_note`, `view_note`, `web_search`, `read_webpage`, `find_image`). The server runs them on its copy of the note and streams progress to the browser with Server-Sent Events. The browser shows each edit being written and turns the whole request into one undo step. `read_webpage` refuses private and local network addresses (SSRF protection), and all tool input is validated with Zod.
 
 ## Keyboard shortcuts
 
@@ -220,12 +179,3 @@ On Windows and Linux, use Ctrl in place of ⌘. Some combinations are reserved b
 | Bold / Italic / Underline | ⌘B / ⌘I / ⌘U | Block quote | ⌘' |
 | Strikethrough | ⇧⌘X | Insert table | ⌥⌘T |
 | Highlight | ⇧⌘E | Link | ⌘K |
-
-## Roadmap
-
-- [ ] Sidebar with the note list, search and folders
-- [ ] User accounts: sign up / log in with JWT, passwords hashed with bcrypt, protected routes
-- [x] AI mode: describe what you want and the AI writes it into the note in real time
-- [ ] Image attachments
-- [ ] Docker and cloud deployment
-- [ ] Automated API tests and a Postman collection
