@@ -1,0 +1,123 @@
+import { useEditorState } from '@tiptap/react';
+import { Link, SquarePen, Table, Trash } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { applyStyle, insertTable } from '../editor/formatting.js';
+import FormatMenu from './FormatMenu.jsx';
+import { ChecklistIcon } from './icons.jsx';
+import LinkPopover from './LinkPopover.jsx';
+import Popover from './Popover.jsx';
+import TableMenu from './TableMenu.jsx';
+import ToolbarButton from './ToolbarButton.jsx';
+
+export default function Toolbar({ editor, onNewNote, onDelete, busy }) {
+  const [openPanel, setOpenPanel] = useState(null); // 'format' | 'table' | 'link' | null
+  const formatRef = useRef(null);
+  const tableRef = useRef(null);
+  const linkRef = useRef(null);
+
+  const state = useEditorState({
+    editor,
+    selector: ({ editor: e }) => ({
+      inChecklist: e.isActive('taskList'),
+      inTable: e.isActive('table'),
+      inLink: e.isActive('link'),
+    }),
+  });
+
+  const closePanel = useCallback(
+    (options) => {
+      setOpenPanel(null);
+      if (options?.restoreFocus) editor.commands.focus();
+    },
+    [editor],
+  );
+
+  const togglePanel = (panel) => setOpenPanel((current) => (current === panel ? null : panel));
+
+  // Cmd/Ctrl+K opens the link panel, as in Apple Notes.
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setOpenPanel('link');
+      }
+    };
+    const dom = editor.view.dom;
+    dom.addEventListener('keydown', onKeyDown);
+    return () => dom.removeEventListener('keydown', onKeyDown);
+  }, [editor]);
+
+  const handleTable = () => {
+    if (state.inTable) togglePanel('table');
+    else insertTable(editor);
+  };
+
+  return (
+    <header className="toolbar">
+      <div className="toolbar-group">
+        <ToolbarButton label="Delete Note" onClick={onDelete} disabled={busy}>
+          <Trash />
+        </ToolbarButton>
+      </div>
+
+      <div className="toolbar-group">
+        <ToolbarButton label="New Note" onClick={onNewNote} disabled={busy}>
+          <SquarePen />
+        </ToolbarButton>
+
+        <span className="popover-anchor" ref={formatRef}>
+          <ToolbarButton
+            label="Format"
+            aria-haspopup="dialog"
+            aria-expanded={openPanel === 'format'}
+            onClick={() => togglePanel('format')}
+          >
+            <span className="tb-aa">Aa</span>
+          </ToolbarButton>
+          <Popover open={openPanel === 'format'} onClose={closePanel} anchorRef={formatRef} label="Format">
+            <FormatMenu editor={editor} onClose={closePanel} />
+          </Popover>
+        </span>
+
+        <ToolbarButton
+          label="Checklist"
+          keys="Shift+Mod+L"
+          active={state.inChecklist}
+          onClick={() => applyStyle(editor, 'checklist')}
+        >
+          <ChecklistIcon />
+        </ToolbarButton>
+
+        <span className="popover-anchor" ref={tableRef}>
+          <ToolbarButton
+            label={state.inTable ? 'Table Options' : 'Insert Table'}
+            keys={state.inTable ? undefined : 'Alt+Mod+T'}
+            aria-expanded={state.inTable ? openPanel === 'table' : undefined}
+            active={state.inTable}
+            onClick={handleTable}
+          >
+            <Table />
+          </ToolbarButton>
+          <Popover open={openPanel === 'table'} onClose={closePanel} anchorRef={tableRef} label="Table">
+            <TableMenu editor={editor} onClose={closePanel} />
+          </Popover>
+        </span>
+
+        <span className="popover-anchor" ref={linkRef}>
+          <ToolbarButton
+            label={state.inLink ? 'Edit Link' : 'Add Link'}
+            keys="Mod+K"
+            aria-expanded={openPanel === 'link'}
+            active={state.inLink}
+            onClick={() => togglePanel('link')}
+          >
+            <Link />
+          </ToolbarButton>
+          <Popover open={openPanel === 'link'} onClose={closePanel} anchorRef={linkRef} label="Link">
+            <LinkPopover editor={editor} onClose={closePanel} />
+          </Popover>
+        </span>
+      </div>
+    </header>
+  );
+}

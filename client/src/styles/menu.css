@@ -1,0 +1,220 @@
+/* Popover panels: Format (Aa), Table and Link */
+.popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -4px;
+  z-index: 50;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--menu-bg);
+  box-shadow: var(--menu-shadow);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  color: var(--text);
+  transform-origin: top right;
+  animation: pop-in 0.14s ease-out;
+}
+
+.format-menu {
+  width: 264px;
+}
+
+.table-menu {
+  width: 200px;
+}
+
+.menu-section + .menu-section {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--separator);
+}
+
+.menu-row {
+  display: flex;
+  gap: 6px;
+}
+
+/* Segmented controls (B I U S, alignment, indent, fonts) */
+.segmented {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--segment-bg);
+}
+
+.seg-btn {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.seg-btn svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+
+.seg-btn:hover:not(:disabled) {
+  background: var(--menu-hover);
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.seg-btn:disabled {
+  opacity: 0.3;
+}
+
+.fonts .seg-btn {
+  font-size: 12.5px;
+}
+
+/* Highlight colour swatches */
+.swatches {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding: 2px 10px;
+}
+
+.swatch {
+  --swatch: var(--hl-purple);
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--swatch);
+  transition: transform 0.1s ease;
+}
+
+.swatch:hover {
+  transform: scale(1.1);
+}
+
+.swatch[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--swatch);
+}
+
+.swatch-purple { --swatch: var(--hl-purple); }
+.swatch-pink   { --swatch: var(--hl-pink); }
+.swatch-orange { --swatch: var(--hl-orange); }
+.swatch-mint   { --swatch: var(--hl-mint); }
+.swatch-blue   { --swatch: var(--hl-blue); }
+
+/* Menu items (paragraph and list styles, table actions) */
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 28px;
+  padding: 3px 10px 3px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+}
+
+.menu-item:hover {
+  background: var(--menu-hover);
+}
+
+.menu-item.plain {
+  padding-left: 10px;
+}
+
+.menu-item.destructive {
+  color: var(--danger);
+}
+
+.menu-check {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: 18px;
+  color: var(--accent-text);
+}
+
+.menu-check svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.6;
+}
+
+.menu-label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+
+.menu-shortcut {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+/* Previews: each style name is drawn in its own style */
+.style-title      { font-size: 19px; font-weight: 700; }
+.style-heading    { font-size: 16px; font-weight: 700; }
+.style-subheading { font-size: 14px; font-weight: 600; }
+.style-body       { font-size: 13px; }
+.style-mono       { font-family: var(--font-mono); font-size: 12.5px; }
+
+.list-marker {
+  display: inline-block;
+  width: 22px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+/* Link form */
+.link-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 280px;
+  padding: 6px;
+}
+
+.link-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.link-input {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--separator);
+  border-radius: 6px;
+  background: var(--bg);
+  outline: none;
+}
+
+.link-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.link-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
