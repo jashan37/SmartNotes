@@ -177,7 +177,7 @@ export default function AiPanel({ noteId, editor, onClose, onBusyChange }) {
             <Sparkles className="ai-empty-icon" aria-hidden="true" />
             <p>The AI is off.</p>
             <p className="ai-empty-hint">
-              Add your Anthropic API key to <code>server/.env</code> as <code>ANTHROPIC_API_KEY</code>, then restart the server.
+              Add your Gemini API key to <code>server/.env</code> as <code>GEMINI_API_KEY</code>.
             </p>
           </div>
         )}

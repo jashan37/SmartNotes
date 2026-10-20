@@ -62,7 +62,6 @@ export function useAiChat(noteId, editor) {
       let committed = before; // the note after the AI's last completed edit
       let changed = false;
       let previewing = false;
-      let statusEnded = true;
 
       const preview = (html) => {
         previewing = true;
@@ -80,15 +79,11 @@ export function useAiChat(noteId, editor) {
             appendText(data.text);
             break;
           case 'status':
-            setStatus((current) => (statusEnded || !current ? data.text : current + data.text));
-            statusEnded = false;
-            break;
-          case 'status_end':
-            statusEnded = true;
+            setStatus(data.text);
             break;
           case 'search':
             addItem({ type: 'search', id: data.id, query: data.query, results: null });
-            setStatus('Searching the web…');
+            setStatus('Searching…');
             break;
           case 'search_results':
             updateItem(data.id, { results: data.results });
@@ -143,6 +138,8 @@ export function useAiChat(noteId, editor) {
             // Rewind silently, then apply all of the AI's changes as one undoable, autosaved step.
             showInEditor(editor, before);
             editor.commands.setContent(committed);
+            // Put the cursor back at the top instead of leaving the last block (often a diagram) selected.
+            editor.chain().setMeta('addToHistory', false).setTextSelection(1).run();
             addItem({ type: 'checkpoint', id: `checkpoint-${Date.now()}`, html: before });
           } else if (previewing) {
             showInEditor(editor, before); // drop a half-finished edit
