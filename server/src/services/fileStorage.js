@@ -10,6 +10,7 @@ function getBucket() {
 }
 
 // Stores a file and resolves with its id (as a string).
+// metadata.owner is the user whose storage the file counts against.
 export function saveFile(buffer, { filename, contentType, metadata = {} }) {
   return new Promise((resolve, reject) => {
     const upload = getBucket().openUploadStream(filename, { metadata: { ...metadata, contentType } });
@@ -36,3 +37,16 @@ export async function readFile(id) {
 }
 
 export const fileUrl = (id) => `/api/uploads/${id}`;
+
+export async function deleteFile(id) {
+  try {
+    await getBucket().delete(new mongoose.Types.ObjectId(id));
+  } catch {
+    // already gone
+  }
+}
+
+// Speeds up "how much storage does this user use?".
+export async function ensureFileIndexes() {
+  await mongoose.connection.db.collection('uploads.files').createIndex({ 'metadata.owner': 1 });
+}

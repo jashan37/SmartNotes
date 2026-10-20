@@ -2,6 +2,7 @@ import { AgentError, runAgentTurn } from '../ai/agent.js';
 import { describeGeminiError, isAiConfigured } from '../ai/gemini.js';
 import { AiConversation } from '../models/aiConversation.model.js';
 import { Note } from '../models/note.model.js';
+import { refundAiRequest, reserveAiRequest } from '../services/usage.js';
 import { ApiError } from '../utils/ApiError.js';
 import { logger } from '../utils/logger.js';
 
@@ -12,8 +13,14 @@ function describeAiError(err) {
   return err instanceof AgentError ? err.message : describeGeminiError(err);
 }
 
+// The AI chat routes act on one of the user's own notes.
+async function assertOwnNote(req) {
+  if (!(await Note.exists({ _id: req.validated.params.id, owner: req.user._id }))) throw ApiError.notFound('Note not found');
+}
+
 // GET /api/notes/:id/ai
 export async function getConversation(req, res) {
+  await assertOwnNote(req);
   const conversation = await AiConversation.findOne({ note: req.validated.params.id }).sort({ updatedAt: -1 });
   res.json({
     success: true,
@@ -26,6 +33,7 @@ export async function getConversation(req, res) {
 
 // DELETE /api/notes/:id/ai  ("New chat")
 export async function clearConversation(req, res) {
+  await assertOwnNote(req);
   const { id } = req.validated.params;
   if (activeNotes.has(id)) throw new ApiError(409, 'Wait for the AI to finish, or stop it, before starting a new chat.');
   await AiConversation.deleteMany({ note: id });
@@ -44,9 +52,11 @@ export async function sendMessage(req, res) {
   const { id } = req.validated.params;
   const { prompt, noteHtml } = req.validated.body;
 
-  const noteExists = await Note.exists({ _id: id });
-  if (!noteExists) throw ApiError.notFound('Note not found');
+  await assertOwnNote(req);
   if (activeNotes.has(id)) throw new ApiError(409, 'The AI is already working on this note.');
+
+  // One AI message uses one request from the user's allowance (429 with code AI_LIMIT if used up).
+  await reserveAiRequest(req.user._id);
 
   const conversation =
     (await AiConversation.findOne({ note: id }).sort({ updatedAt: -1 })) ?? new AiConversation({ note: id });
@@ -76,14 +86,25 @@ export async function sendMessage(req, res) {
   const transcript = [...conversation.transcript];
 
   try {
-    await runAgentTurn({ state, transcript, prompt, noteHtml, emit: send, signal: controller.signal });
+    await runAgentTurn({
+      state,
+      transcript,
+      prompt,
+      noteHtml,
+      userId: req.user._id,
+      emit: send,
+      signal: controller.signal,
+    });
     send('done', {});
   } catch (err) {
     if (controller.signal.aborted) {
       transcript.push({ type: 'error', message: 'Stopped.' });
     } else {
       const message = describeAiError(err);
-      if (!(err instanceof AgentError)) logger.error(err);
+      if (!(err instanceof AgentError)) {
+        logger.error(err);
+        await refundAiRequest(req.user._id); // the AI failed on our side: don't charge for it
+      }
       transcript.push({ type: 'error', message });
       send('error', { message });
     }

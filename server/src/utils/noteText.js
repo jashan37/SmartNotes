@@ -47,3 +47,28 @@ export function snippetOf(plainText, title) {
 export function escapeRegex(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
+const UPLOAD_SRC = /^\/api\/uploads\/([a-f\d]{24})$/i;
+
+// Ids of the uploaded images a note shows, in order (used for storage cleanup and copying).
+export function uploadIdsIn(doc) {
+  const ids = [];
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'image') {
+      const match = UPLOAD_SRC.exec(node.attrs?.src ?? '');
+      if (match && !ids.includes(match[1])) ids.push(match[1]);
+    }
+    if (Array.isArray(node.content)) node.content.forEach(walk);
+  };
+  walk(doc);
+  return ids;
+}
+
+// Returns a copy of the document with image addresses swapped using `idMap` (old id -> new id).
+export function replaceUploadIds(doc, idMap) {
+  const json = JSON.stringify(doc).replace(/\/api\/uploads\/([a-f\d]{24})/gi, (whole, id) =>
+    idMap.has(id) ? `/api/uploads/${idMap.get(id)}` : whole,
+  );
+  return JSON.parse(json);
+}

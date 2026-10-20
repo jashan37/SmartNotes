@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
+import { ensureFileIndexes } from './services/fileStorage.js';
 import { logger } from './utils/logger.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -8,6 +9,7 @@ const SHUTDOWN_TIMEOUT_MS = 10_000;
 async function start() {
   try {
     await connectDB();
+    await ensureFileIndexes();
   } catch (err) {
     logger.error(`Could not connect to MongoDB: ${err.message}`);
     process.exit(1);

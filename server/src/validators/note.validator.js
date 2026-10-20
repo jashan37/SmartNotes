@@ -22,6 +22,11 @@ export const createNoteBody = z
   .strictObject({ content: editorDocument.optional() })
   .default({});
 
-export const updateNoteBody = z.strictObject({
-  content: editorDocument,
+// Edit the content, pin/unpin, or both.
+export const updateNoteBody = z
+  .strictObject({ content: editorDocument.optional(), pinned: z.boolean().optional() })
+  .refine((body) => body.content !== undefined || body.pinned !== undefined, 'Send content or pinned');
+
+export const shareTokenParams = z.object({
+  token: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/, 'Invalid share link'),
 });

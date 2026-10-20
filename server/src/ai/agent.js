@@ -135,7 +135,7 @@ async function revealEdit(doc, call, emit, signal) {
  * Gemini keeps the conversation on its side; we only remember the last finished
  * interaction's id (`state.lastInteractionId`) and continue from it next time.
  */
-export async function runAgentTurn({ state, transcript, prompt, noteHtml, emit, signal }) {
+export async function runAgentTurn({ state, transcript, prompt, noteHtml, userId, emit, signal }) {
   const doc = new NoteDocument(noteHtml);
   transcript.push({ type: 'user', text: prompt });
 
@@ -178,7 +178,7 @@ export async function runAgentTurn({ state, transcript, prompt, noteHtml, emit, 
         continue;
       }
       if (EDIT_TOOL_NAMES.has(call.name)) await revealEdit(doc, call, emit, signal);
-      const { output, isError } = await runTool(call, { doc, transcript, emit, signal });
+      const { output, isError } = await runTool(call, { doc, transcript, userId, emit, signal });
       outputs.push({ call, output, isError });
     }
 

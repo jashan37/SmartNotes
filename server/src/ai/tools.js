@@ -121,7 +121,7 @@ const inputSchemas = {
  * Runs one tool call and returns { output, isError } for Gemini.
  * `ctx` holds the note being edited, the transcript, emit() for live events and the abort signal.
  */
-export async function runTool(call, { doc, transcript, emit, signal }) {
+export async function runTool(call, { doc, transcript, userId, emit, signal }) {
   const schema = inputSchemas[call.name];
   if (!schema) return { output: `Unknown tool: ${call.name}`, isError: true };
 
@@ -172,7 +172,7 @@ export async function runTool(call, { doc, transcript, emit, signal }) {
 
       case 'find_image': {
         emit('status', { text: `Looking for a picture of ${input.topic}…` });
-        const image = await findWikipediaImage(input.topic, signal);
+        const image = await findWikipediaImage(input.topic, signal, userId);
         transcript.push({ type: 'image', source: 'wikipedia', title: image.alt, url: image.pageUrl });
         emit('image', { id: call.id, source: 'wikipedia', title: image.alt, url: image.pageUrl });
         return {
@@ -183,7 +183,7 @@ export async function runTool(call, { doc, transcript, emit, signal }) {
       case 'generate_image': {
         if (!canGenerateImages()) return { output: 'Image generation is not available.', isError: true };
         emit('status', { text: 'Creating an image…' });
-        const image = await generateImage(input.prompt, signal);
+        const image = await generateImage(input.prompt, signal, userId);
         transcript.push({ type: 'image', source: 'generated', title: input.prompt.slice(0, 80) });
         emit('image', { id: call.id, source: 'generated', title: input.prompt.slice(0, 80) });
         return { output: `Image ready. Use exactly: <img src="${image.src}" alt="${image.alt.replace(/"/g, '&quot;')}">` };

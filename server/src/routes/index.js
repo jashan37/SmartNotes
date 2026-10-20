@@ -1,8 +1,10 @@
 import { Router } from 'express';
 import { isAiConfigured } from '../ai/gemini.js';
 import { isDBConnected } from '../config/db.js';
+import authRoutes from './auth.routes.js';
 import mediaRoutes from './media.routes.js';
 import noteRoutes from './note.routes.js';
+import shareRoutes from './share.routes.js';
 import uploadRoutes from './upload.routes.js';
 
 const router = Router();
@@ -21,7 +23,9 @@ router.get('/health', (req, res) => {
   });
 });
 
+router.use('/auth', authRoutes);
 router.use('/notes', noteRoutes);
+router.use('/shares', shareRoutes);
 router.use('/uploads', uploadRoutes);
 router.use('/ai', mediaRoutes);
 

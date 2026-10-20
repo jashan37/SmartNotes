@@ -3,9 +3,13 @@ import {
   createNote,
   deleteNote,
   getNote,
+  getShare,
   listNotes,
+  shareNote,
+  unshareNote,
   updateNote,
 } from '../controllers/note.controller.js';
+import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import aiRoutes from './ai.routes.js';
 import {
@@ -16,6 +20,9 @@ import {
 } from '../validators/note.validator.js';
 
 const router = Router();
+
+// Every notes route needs a signed-in user; each user only sees their own notes.
+router.use(requireAuth);
 
 router
   .route('/')
@@ -28,6 +35,14 @@ router
   .get(getNote)
   .patch(validate({ body: updateNoteBody }), updateNote)
   .delete(deleteNote);
+
+// Share a copy: /api/notes/:id/share
+router
+  .route('/:id/share')
+  .all(validate({ params: noteIdParams }))
+  .get(getShare)
+  .post(shareNote)
+  .delete(unshareNote);
 
 // The AI assistant for a note: /api/notes/:id/ai
 router.use('/:id/ai', validate({ params: noteIdParams }), aiRoutes);
