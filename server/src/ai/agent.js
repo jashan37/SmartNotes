@@ -49,6 +49,18 @@ function parseArguments(raw) {
   }
 }
 
+// The settings every model call shares.
+function requestParams(input, previousId) {
+  return {
+    model: env.AI_MODEL,
+    system_instruction: SYSTEM_PROMPT,
+    input,
+    tools: getTools(),
+    generation_config: { thinking_level: env.AI_THINKING, thinking_summaries: 'auto' },
+    ...(previousId && { previous_interaction_id: previousId }),
+  };
+}
+
 /**
  * One model call. Streams text and status to the browser and resolves with
  * { id, status, text, calls: [{ id, name, args }] }.
@@ -56,15 +68,7 @@ function parseArguments(raw) {
 async function streamStep({ input, previousId, emit, signal }) {
   // Rate-limit retries happen before any output is streamed, so a retry never repeats text.
   const stream = await createInteraction(
-    {
-      model: env.AI_MODEL,
-      system_instruction: SYSTEM_PROMPT,
-      input,
-      tools: getTools(),
-      generation_config: { thinking_level: env.AI_THINKING, thinking_summaries: 'auto' },
-      ...(previousId && { previous_interaction_id: previousId }),
-      stream: true,
-    },
+    { ...requestParams(input, previousId), stream: true },
     {
       signal,
       onRetry: (seconds) => emit('status', { text: `The AI is busy. Trying again in ${seconds} seconds…` }),
@@ -123,6 +127,19 @@ async function streamStep({ input, previousId, emit, signal }) {
     text,
     calls: [...calls.values()].map((call) => ({ id: call.id, name: call.name, args: parseArguments(call.raw) })),
   };
+}
+
+/**
+ * When the AI's edits finish the request and it already wrote its reply, the user has
+ * everything. Gemini still needs the tool results to close its side of the conversation;
+ * that call runs in the background, so the user doesn't wait for it (each call can take
+ * 15–30 seconds on the free tier). Resolves to the interaction id to continue from next
+ * time, or null to start a fresh conversation.
+ */
+function finishInBackground(input, previousId) {
+  return createInteraction(requestParams(input, previousId))
+    .then((interaction) => (interaction.status === 'completed' ? interaction.id : null))
+    .catch(() => null);
 }
 
 // Replays an edit into the note a few characters at a time.
@@ -212,6 +229,23 @@ export async function runAgentTurn({ state, transcript, prompt, noteHtml, select
       result: output,
       ...(isError && { is_error: true }),
     }));
+
+    // Edits that all worked and came with a reply (in the text or a tool's `reply`): the request is done.
+    const replies = result.calls.map((call) => call.args?.reply?.trim()).filter(Boolean);
+    const finished =
+      (replies.length > 0 || result.text.trim()) &&
+      result.calls.every((call) => EDIT_TOOL_NAMES.has(call.name)) &&
+      outputs.every((o) => !o.isError);
+    if (finished) {
+      if (!result.text.trim()) {
+        const text = replies.join(' ');
+        emit('text', { text });
+        transcript.push({ type: 'text', text });
+      }
+      state.lastInteractionId = null;
+      state.settle = finishInBackground(input, result.id);
+      return { html: doc.html };
+    }
     previousId = result.id;
   }
 

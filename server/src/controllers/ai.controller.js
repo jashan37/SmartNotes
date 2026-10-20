@@ -9,6 +9,10 @@ import { logger } from '../utils/logger.js';
 // Notes the AI is working on right now: one AI turn per note at a time.
 const activeNotes = new Set();
 
+// Notes whose last turn is still being closed with Gemini in the background
+// (see finishInBackground in ai/agent.js): note id -> promise.
+const settling = new Map();
+
 function describeAiError(err) {
   return err instanceof AgentError ? err.message : describeGeminiError(err);
 }
@@ -36,6 +40,7 @@ export async function clearConversation(req, res) {
   await assertOwnNote(req);
   const { id } = req.validated.params;
   if (activeNotes.has(id)) throw new ApiError(409, 'Wait for the AI to finish, or stop it, before starting a new chat.');
+  await settling.get(id);
   await AiConversation.deleteMany({ note: id });
   res.status(204).end();
 }
@@ -58,10 +63,16 @@ export async function sendMessage(req, res) {
   // One AI message uses one request from the user's allowance (429 with code AI_LIMIT if used up).
   await reserveAiRequest(req.user._id);
 
-  const conversation =
-    (await AiConversation.findOne({ note: id }).sort({ updatedAt: -1 })) ?? new AiConversation({ note: id });
-
   activeNotes.add(id);
+  let conversation;
+  try {
+    await settling.get(id); // the previous turn must be closed before continuing the conversation
+    conversation =
+      (await AiConversation.findOne({ note: id }).sort({ updatedAt: -1 })) ?? new AiConversation({ note: id });
+  } catch (err) {
+    activeNotes.delete(id);
+    throw err;
+  }
 
   // From here on the response is an event stream, so errors are sent as events, not JSON.
   res.status(200).set({
@@ -119,5 +130,14 @@ export async function sendMessage(req, res) {
       logger.error(saveErr);
     }
     res.end();
+
+    // Remember where to continue once Gemini has closed this turn in the background.
+    if (state.settle) {
+      const done = state.settle
+        .then((lastInteractionId) => AiConversation.updateOne({ _id: conversation._id }, { lastInteractionId }))
+        .catch((err) => logger.error(err))
+        .finally(() => settling.delete(id));
+      settling.set(id, done);
+    }
   }
 }

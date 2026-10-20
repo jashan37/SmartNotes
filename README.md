@@ -24,7 +24,8 @@
 - **Dictation:** speak and the words are typed in (live in Chrome, Edge and Safari; other browsers record and transcribe with Gemini)
 
 **AI assistant** (side panel, Google Gemini)
-- Writes, rewrites, summarises, fixes and formats the note; you watch it write, and every request can be undone
+- Writes, rewrites, summarises, fixes and formats the note; it changes only the parts you ask about, you watch it write, and every request can be undone
+- Select some text first and say "fix this" or "make this shorter": it works on just that
 - Researches (Wikipedia search and reading web pages) and adds sources
 - Adds tables, checklists, diagrams and Wikipedia photos, with a light touch of colour
 - Voice: speak your request; the reply is read aloud
@@ -165,7 +166,7 @@ Common errors: `400` invalid input · `401` not signed in · `404` not found (al
 
 **Limits.** AI use is counted per user per UTC day and month. Checking and counting happen in **one atomic MongoDB update** (an update pipeline with a condition), so parallel requests can't slip past the limit. If the AI fails on our side, the request is given back. Storage is the total size of a user's files in GridFS. Deleting a note deletes photos nothing else uses.
 
-**AI agent.** For each message the server runs an agent loop with Gemini: the model calls tools (`edit_note`, `append_to_note`, `write_note`, `view_note`, `web_search`, `read_webpage`, `find_image`). The server runs them on its copy of the note and streams progress to the browser with Server-Sent Events. The browser shows each edit being written and turns the whole request into one undo step. `read_webpage` refuses private and local network addresses (SSRF protection), and all tool input is validated with Zod.
+**AI agent.** For each message the server runs an agent loop with Gemini. The note is sent to the model as numbered blocks (`[b1]` title, `[b2]` paragraph, …), together with any text the user selected. The model edits with tools that target blocks: `replace_block`, `insert_blocks`, `delete_blocks`, `edit_note` (find-and-replace inside a block), `append_to_note` and `write_note`, which may only replace a note that already has content when the user asked for a full rewrite. It also has research tools (`web_search`, `read_webpage`, `find_image`). The server runs the tools on its copy of the note and streams progress with Server-Sent Events. The browser applies each change to the changed blocks only, so photos and diagrams elsewhere are left alone, and the whole request becomes one undo step. When an edit finishes the request, its `reply` argument ends the turn right away; the follow-up call to Gemini happens in the background. `read_webpage` refuses private and local network addresses (SSRF protection), and all tool input is validated with Zod.
 
 ## Keyboard shortcuts
 

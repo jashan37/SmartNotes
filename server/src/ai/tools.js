@@ -6,6 +6,14 @@ import { readWebpage, searchWikipedia } from './web.js';
 
 const MAX_HTML = 500_000;
 
+// Every edit tool takes an optional reply. Filling it in tells us the request is done,
+// which saves a whole extra model call (often 15-30 seconds) just to write the reply.
+const REPLY = {
+  type: 'string',
+  description:
+    "Only when this edit completes the user's request: your one- or two-sentence reply to the user about what you changed. Leave it out if you still have more to do.",
+};
+
 // Function declarations Gemini can call. They all run on this server.
 const BASE_TOOLS = [
   {
@@ -23,6 +31,7 @@ const BASE_TOOLS = [
     parameters: {
       type: 'object',
       properties: {
+        reply: REPLY,
         block_id: { type: 'string', description: 'Id of the block to replace, e.g. "b4".' },
         html: { type: 'string', description: 'The new HTML for that block (one or more blocks).' },
       },
@@ -37,6 +46,7 @@ const BASE_TOOLS = [
     parameters: {
       type: 'object',
       properties: {
+        reply: REPLY,
         after_block_id: { type: 'string', description: 'Id of the block the new content goes after, e.g. "b2".' },
         html: { type: 'string', description: 'HTML of the new blocks.' },
       },
@@ -50,6 +60,7 @@ const BASE_TOOLS = [
     parameters: {
       type: 'object',
       properties: {
+        reply: REPLY,
         block_ids: { type: 'array', items: { type: 'string' }, description: 'Ids of the blocks to remove, e.g. ["b5", "b6"].' },
       },
       required: ['block_ids'],
@@ -63,6 +74,7 @@ const BASE_TOOLS = [
     parameters: {
       type: 'object',
       properties: {
+        reply: REPLY,
         old_html: { type: 'string', description: 'Exact HTML currently in the note, occurring exactly once.' },
         new_html: { type: 'string', description: 'HTML that replaces old_html. May be empty to delete.' },
       },
@@ -75,7 +87,8 @@ const BASE_TOOLS = [
     description: 'Adds HTML at the end of the note, such as a new section, research findings, a table or a diagram.',
     parameters: {
       type: 'object',
-      properties: { html: { type: 'string', description: 'HTML to add at the end of the note.' } },
+      properties: {
+        reply: REPLY, html: { type: 'string', description: 'HTML to add at the end of the note.' } },
       required: ['html'],
     },
   },
@@ -86,7 +99,8 @@ const BASE_TOOLS = [
       'Replaces the whole note. Only for an empty note, or when the user explicitly asks to rewrite or restructure the entire note. Never for changes to part of a note.',
     parameters: {
       type: 'object',
-      properties: { html: { type: 'string', description: 'The complete note as HTML, starting with an <h1> title.' } },
+      properties: {
+        reply: REPLY, html: { type: 'string', description: 'The complete note as HTML, starting with an <h1> title.' } },
       required: ['html'],
     },
   },
@@ -153,17 +167,18 @@ export const EDIT_HTML_FIELD = {
   write_note: 'html',
 };
 
+const reply = z.string().trim().max(1000).optional();
 const blockId = z.string().trim().regex(/^b\d+$/, 'must be a block id such as "b3"');
 
 // Every tool's arguments are validated before it runs: model output is untrusted input.
 const inputSchemas = {
   view_note: z.object({}),
-  replace_block: z.object({ block_id: blockId, html: z.string().min(1).max(MAX_HTML) }),
-  insert_blocks: z.object({ after_block_id: blockId, html: z.string().min(1).max(MAX_HTML) }),
-  delete_blocks: z.object({ block_ids: z.array(blockId).min(1).max(500) }),
-  edit_note: z.object({ old_html: z.string().min(1).max(MAX_HTML), new_html: z.string().max(MAX_HTML) }),
-  append_to_note: z.object({ html: z.string().min(1).max(MAX_HTML) }),
-  write_note: z.object({ html: z.string().min(1).max(MAX_HTML) }),
+  replace_block: z.object({ block_id: blockId, html: z.string().min(1).max(MAX_HTML), reply }),
+  insert_blocks: z.object({ after_block_id: blockId, html: z.string().min(1).max(MAX_HTML), reply }),
+  delete_blocks: z.object({ block_ids: z.array(blockId).min(1).max(500), reply }),
+  edit_note: z.object({ old_html: z.string().min(1).max(MAX_HTML), new_html: z.string().max(MAX_HTML), reply }),
+  append_to_note: z.object({ html: z.string().min(1).max(MAX_HTML), reply }),
+  write_note: z.object({ html: z.string().min(1).max(MAX_HTML), reply }),
   web_search: z.object({ query: z.string().trim().min(1).max(200) }),
   read_webpage: z.object({ url: z.string().trim().url().max(2000) }),
   find_image: z.object({ topic: z.string().trim().min(1).max(200) }),
