@@ -4,6 +4,8 @@
 
 **Notes with an AI that writes, researches and draws alongside you.** An Apple Notes-style web app built with **Node.js, Express, MongoDB and React**. It works on computers and phones, and you can add it to a phone's home screen.
 
+**Live app: [smartnotes-5ooq.onrender.com](https://smartnotes-5ooq.onrender.com)** (free hosting: after 15 minutes without visitors, the first visit takes about a minute to wake the server)
+
 ## Features
 
 **Notes, the Apple Notes way**
