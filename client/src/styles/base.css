@@ -1,0 +1,317 @@
+/* ==========================================================
+   Design tokens (Apple Notes palette, light + dark)
+   ========================================================== */
+:root {
+  color-scheme: light dark;
+
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --bg: #ffffff;
+  --toolbar-bg: rgba(255, 255, 255, 0.82);
+  --text: #1d1d1f;
+  --text-secondary: #86868b;
+  --text-tertiary: #b4b4b9;
+  --separator: rgba(0, 0, 0, 0.09);
+  --hover: rgba(0, 0, 0, 0.05);
+  --pressed: rgba(0, 0, 0, 0.09);
+  --icon: #6e6e73;
+
+  --accent: #e8a90c; /* Notes yellow */
+  --accent-text: #b07d00;
+  --on-accent: #1d1d1f;
+  --danger: #e5352b;
+
+  --checkbox-border: #c7c7cc;
+  --table-border: #d6d6db;
+  --cell-selected: rgba(232, 169, 12, 0.16);
+  --quote-bar: #d1d1d6;
+  --mono-bg: rgba(0, 0, 0, 0.04);
+
+  --menu-bg: rgba(250, 250, 250, 0.88);
+  --menu-hover: rgba(0, 0, 0, 0.06);
+  --segment-bg: rgba(0, 0, 0, 0.05);
+  --menu-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14), 0 12px 36px rgba(0, 0, 0, 0.16);
+
+  /* Highlight colours: text colour + soft background */
+  --hl-purple: #9b3fd1;
+  --hl-pink: #d6265d;
+  --hl-orange: #c76a00;
+  --hl-mint: #008f87;
+  --hl-blue: #0a6fd8;
+  --hl-alpha: 14%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1e1e1e;
+    --toolbar-bg: rgba(30, 30, 30, 0.82);
+    --text: #f2f2f7;
+    --text-secondary: #98989d;
+    --text-tertiary: #5d5d62;
+    --separator: rgba(255, 255, 255, 0.1);
+    --hover: rgba(255, 255, 255, 0.07);
+    --pressed: rgba(255, 255, 255, 0.12);
+    --icon: #a1a1a6;
+
+    --accent: #f5b800;
+    --accent-text: #f5c33b;
+    --danger: #ff453a;
+
+    --checkbox-border: #5c5c61;
+    --table-border: #48484a;
+    --cell-selected: rgba(245, 184, 0, 0.18);
+    --quote-bar: #5c5c61;
+    --mono-bg: rgba(255, 255, 255, 0.06);
+
+    --menu-bg: rgba(44, 44, 46, 0.9);
+    --menu-hover: rgba(255, 255, 255, 0.08);
+    --segment-bg: rgba(255, 255, 255, 0.08);
+    --menu-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 12px 36px rgba(0, 0, 0, 0.5);
+
+    --hl-purple: #d08cff;
+    --hl-pink: #ff7aa2;
+    --hl-orange: #ffad4d;
+    --hl-mint: #4fe0d4;
+    --hl-blue: #6cb4ff;
+    --hl-alpha: 22%;
+  }
+}
+
+/* ==========================================================
+   Base
+   ========================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: default; /* macOS controls don't use the hand cursor */
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 1px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Text buttons used in dialogs and forms */
+.text-btn {
+  height: 28px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--segment-bg);
+  font-weight: 500;
+}
+
+.text-btn:hover {
+  background: var(--pressed);
+}
+
+.text-btn.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.text-btn.primary:hover {
+  filter: brightness(0.95);
+}
+
+.text-btn.destructive {
+  color: var(--danger);
+}
+
+/* ==========================================================
+   Loading / error screen
+   ========================================================== */
+.status-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.status-screen h1 {
+  margin: 4px 0 0;
+  font-size: 17px;
+  color: var(--text);
+}
+
+.status-screen p {
+  max-width: 360px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.status-icon {
+  width: 36px;
+  height: 36px;
+  color: var(--text-tertiary);
+}
+
+.spin {
+  width: 22px;
+  height: 22px;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================================
+   Banner (save / action errors)
+   ========================================================== */
+.banner {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 32px);
+  padding: 8px 10px 8px 14px;
+  border-radius: 10px;
+  background: var(--menu-bg);
+  box-shadow: var(--menu-shadow);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  font-size: 12.5px;
+  transform: translateX(-50%);
+}
+
+.banner::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+.banner-close {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--segment-bg);
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* ==========================================================
+   Alert dialog (delete confirmation)
+   ========================================================== */
+.alert {
+  width: 260px;
+  padding: 20px 16px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--menu-bg);
+  color: var(--text);
+  box-shadow: var(--menu-shadow);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  text-align: center;
+}
+
+.alert::backdrop {
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.alert[open] {
+  animation: pop-in 0.16s ease-out;
+}
+
+.alert-title {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.alert-message {
+  margin: 0 0 16px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.alert-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.alert-btn {
+  flex: 1;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--segment-bg);
+  font-weight: 500;
+}
+
+.alert-btn:hover {
+  background: var(--pressed);
+}
+
+.alert-btn.destructive {
+  background: var(--danger);
+  color: #fff;
+}
+
+.alert-btn.destructive:hover {
+  filter: brightness(0.94);
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
