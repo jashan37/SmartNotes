@@ -9,7 +9,7 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-  MONGODB_URI: z.string().trim().min(1).default('mongodb://127.0.0.1:27017/smartnotes'),
+  MONGODB_URI: z.string().trim().min(1).default('mongodb://127.0.0.1:27017/smartnotes_final'),
   // Comma-separated list of origins allowed to call the API from a browser.
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
   LOG_LEVEL: z.enum(['error', 'warn', 'info', 'http', 'debug']).default('http'),
