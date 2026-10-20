@@ -2,6 +2,7 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import { LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { mediaApi } from '../api/media.js';
+import { useAuth } from '../auth/AuthContext.jsx';
 import { extensions } from '../editor/extensions/index.js';
 import { useSpeechInput } from '../hooks/useSpeechInput.js';
 import { reportError } from '../utils/events.js';
@@ -58,13 +59,19 @@ export default function NoteView({
   onChange,
   onNewNote,
   onDelete,
+  onTogglePin,
+  onShare,
+  onBack,
   busy,
   editorRef,
   aiOpen,
   aiBusy,
   onToggleAi,
   onAiBusyChange,
+  aiPanelWidth,
+  aiResizeHandle,
 }) {
+  const { refresh: refreshUsage } = useAuth();
   const isBlank = !note.title && !note.plainText;
 
   const editor = useEditor({
@@ -98,6 +105,7 @@ export default function NoteView({
       reportError(err.message);
     } finally {
       setTask(null);
+      refreshUsage(); // photos use storage, scans use AI requests
     }
   };
 
@@ -144,6 +152,10 @@ export default function NoteView({
           editor={editor}
           onNewNote={onNewNote}
           onDelete={onDelete}
+          onTogglePin={onTogglePin}
+          pinned={note.pinned}
+          onShare={onShare}
+          onBack={onBack}
           busy={busy}
           locked={aiBusy}
           aiOpen={aiOpen}
@@ -179,7 +191,16 @@ export default function NoteView({
           </div>
         )}
       </div>
-      {aiOpen && <AiPanel noteId={note.id} editor={editor} onClose={onToggleAi} onBusyChange={onAiBusyChange} />}
+      {aiOpen && aiResizeHandle}
+      {aiOpen && (
+        <AiPanel
+          noteId={note.id}
+          editor={editor}
+          onClose={onToggleAi}
+          onBusyChange={onAiBusyChange}
+          style={aiPanelWidth ? { width: aiPanelWidth } : undefined}
+        />
+      )}
     </div>
   );
 }

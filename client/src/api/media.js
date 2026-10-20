@@ -1,4 +1,4 @@
-import { RequestError } from './notes.js';
+import { RequestError, SIGNED_OUT_EVENT } from './notes.js';
 
 // Sends one file as multipart form data and returns the response's `data`.
 async function postFile(url, field, file, filename) {
@@ -14,7 +14,8 @@ async function postFile(url, field, file, filename) {
 
   const payload = await response.json().catch(() => null);
   if (!response.ok || !payload?.success) {
-    throw new RequestError(payload?.error?.message ?? `Request failed (${response.status})`, response.status);
+    if (response.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+    throw new RequestError(payload?.error?.message ?? `Request failed (${response.status})`, response.status, payload?.error?.details);
   }
   return payload.data;
 }

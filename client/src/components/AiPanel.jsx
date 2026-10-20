@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '../auth/AuthContext.jsx';
 import { useAiChat } from '../hooks/useAiChat.js';
 import { useSpeechInput } from '../hooks/useSpeechInput.js';
 import { useSpeechOutput } from '../hooks/useSpeechOutput.js';
@@ -168,7 +169,8 @@ function ChatItem({ item, onRestore, busy }) {
 }
 
 // The AI side panel: chat with an assistant that edits the open note and researches the web.
-export default function AiPanel({ noteId, editor, onClose, onBusyChange }) {
+export default function AiPanel({ noteId, editor, onClose, onBusyChange, style }) {
+  const { usage, refresh: refreshUsage } = useAuth();
   const chat = useAiChat(noteId, editor);
   const [prompt, setPrompt] = useState('');
   const listRef = useRef(null);
@@ -209,12 +211,15 @@ export default function AiPanel({ noteId, editor, onClose, onBusyChange }) {
   // Read the reply to a spoken message aloud once the AI has finished.
   const wasBusyRef = useRef(false);
   useEffect(() => {
-    if (wasBusyRef.current && !chat.busy && speakReplyRef.current) {
-      speakReplyRef.current = false;
-      if (voiceReplies) speech.speak(lastReply(chat.items));
+    if (wasBusyRef.current && !chat.busy) {
+      refreshUsage(); // one more AI request used
+      if (speakReplyRef.current) {
+        speakReplyRef.current = false;
+        if (voiceReplies) speech.speak(lastReply(chat.items));
+      }
     }
     wasBusyRef.current = chat.busy;
-  }, [chat.busy, chat.items, voiceReplies, speech]);
+  }, [chat.busy, chat.items, voiceReplies, speech, refreshUsage]);
 
   const toggleVoiceReplies = () => {
     setVoiceReplies((on) => {
@@ -261,11 +266,13 @@ export default function AiPanel({ noteId, editor, onClose, onBusyChange }) {
     }
   };
 
+  const ai = usage?.ai;
+  const left = ai ? Math.max(0, Math.min(ai.dailyLimit - ai.today, ai.monthlyLimit - ai.thisMonth)) : null;
   const disabled = chat.configured === false;
   const empty = chat.items.length === 0;
 
   return (
-    <aside className="ai-panel" aria-label="AI assistant">
+    <aside className="ai-panel" aria-label="AI assistant" style={style}>
       <header className="ai-header">
         <h2>
           <Sparkles aria-hidden="true" />
@@ -381,6 +388,13 @@ export default function AiPanel({ noteId, editor, onClose, onBusyChange }) {
           </button>
         )}
       </form>
+      {left !== null && !disabled && (
+        <p className={`ai-allowance${left === 0 ? ' is-empty' : ''}`}>
+          {left === 0
+            ? 'No AI requests left. They renew at midnight UTC (monthly ones on the 1st).'
+            : `${left} AI ${left === 1 ? 'request' : 'requests'} left today`}
+        </p>
+      )}
     </aside>
   );
 }

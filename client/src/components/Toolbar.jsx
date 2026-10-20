@@ -1,5 +1,5 @@
 import { useEditorState } from '@tiptap/react';
-import { ImagePlus, Link, Mic, Sparkles, SquarePen, Table, Trash } from 'lucide-react';
+import { ChevronLeft, ImagePlus, Link, Mic, Pin, PinOff, Share, Sparkles, SquarePen, Table, Trash } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyStyle, insertTable } from '../editor/formatting.js';
 import FormatMenu from './FormatMenu.jsx';
@@ -15,6 +15,10 @@ export default function Toolbar({
   editor,
   onNewNote,
   onDelete,
+  onTogglePin,
+  pinned,
+  onShare,
+  onBack,
   busy,
   locked,
   aiOpen,
@@ -69,13 +73,28 @@ export default function Toolbar({
   return (
     <header className="toolbar">
       <div className="toolbar-group">
+        {onBack && (
+          <ToolbarButton label="Notes" onClick={onBack} className="tb-btn back-btn">
+            <ChevronLeft />
+            <span>Notes</span>
+          </ToolbarButton>
+        )}
         <ToolbarButton label="Delete Note" onClick={onDelete} disabled={busy || locked}>
           <Trash />
+        </ToolbarButton>
+        <ToolbarButton
+          label={pinned ? 'Unpin Note' : 'Pin Note'}
+          active={pinned}
+          onClick={onTogglePin}
+          disabled={busy || locked}
+          className="tb-btn hide-when-narrow"
+        >
+          {pinned ? <PinOff /> : <Pin />}
         </ToolbarButton>
       </div>
 
       <div className="toolbar-group">
-        <ToolbarButton label="New Note" onClick={onNewNote} disabled={busy || locked}>
+        <ToolbarButton label="New Note" onClick={onNewNote} disabled={busy || locked} className="tb-btn hide-when-narrow">
           <SquarePen />
         </ToolbarButton>
 
@@ -104,7 +123,7 @@ export default function Toolbar({
           <ChecklistIcon />
         </ToolbarButton>
 
-        <span className="popover-anchor" ref={tableRef}>
+        <span className="popover-anchor hide-when-narrow" ref={tableRef}>
           <ToolbarButton
             label={state.inTable ? 'Table Options' : 'Insert Table'}
             keys={state.inTable ? undefined : 'Alt+Mod+T'}
@@ -120,7 +139,7 @@ export default function Toolbar({
           </Popover>
         </span>
 
-        <span className="popover-anchor" ref={linkRef}>
+        <span className="popover-anchor hide-when-narrow" ref={linkRef}>
           <ToolbarButton
             label={state.inLink ? 'Edit Link' : 'Add Link'}
             keys="Mod+K"
@@ -159,6 +178,10 @@ export default function Toolbar({
           disabled={locked || dictation.transcribing}
         >
           <Mic />
+        </ToolbarButton>
+
+        <ToolbarButton label="Share a Copy" onClick={onShare} disabled={busy}>
+          <Share />
         </ToolbarButton>
 
         <span className="toolbar-divider" aria-hidden="true" />

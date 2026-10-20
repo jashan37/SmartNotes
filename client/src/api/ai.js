@@ -1,8 +1,9 @@
-import { RequestError } from './notes.js';
+import { RequestError, SIGNED_OUT_EVENT } from './notes.js';
 
 async function readJsonError(response) {
   const payload = await response.json().catch(() => null);
-  return new RequestError(payload?.error?.message ?? `Request failed (${response.status})`, response.status);
+  if (response.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+  return new RequestError(payload?.error?.message ?? `Request failed (${response.status})`, response.status, payload?.error?.details);
 }
 
 export const aiApi = {
