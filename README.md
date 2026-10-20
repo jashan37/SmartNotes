@@ -12,10 +12,13 @@ This branch (`final`) is a fresh start. It currently contains the note editor, t
 - Checklists with round checkboxes
 - Tables (add/delete rows and columns)
 - Bold, italic, underline, strikethrough
-- Five highlight colours: purple, pink, orange, mint, blue
+- Five highlight colours (purple, pink, orange, mint, blue) and six text colours (red, orange, green, blue, purple, gray)
 - Text alignment (left, center, right, justify) and list indentation
 - Four fonts: Default, Serif, Rounded, Mono
 - Links (Cmd/Ctrl+click to open)
+- Photos: choose a photo, or paste or drag one into the note
+- **Scan Handwriting:** turn a photo of handwritten (or printed) notes into editable text, keeping headings, lists and checkboxes
+- **Dictation:** speak and the words are typed into the note (live in Chrome, Edge and Safari; other browsers record and transcribe with Gemini)
 - Markdown-style shortcuts while typing: `* ` bullets, `- ` dashes, `1. ` numbers, `[ ] ` checklist
 - Light and dark mode (follows the system setting)
 
@@ -23,6 +26,9 @@ This branch (`final`) is a fresh start. It currently contains the note editor, t
 - Ask it to write, rewrite, summarise, fix, reorganise or format the note; it edits the note directly and you watch the text appear as it writes
 - Researches topics (Wikipedia search and reading web pages) and writes findings into the note with a Sources list
 - Creates tables, checklists and Mermaid diagrams (flowcharts, sequence diagrams, mind maps, timelines…)
+- Adds pictures: real photos from Wikipedia (credited), or generated images when an image model is configured
+- Styles notes with a light touch: an accent text colour, highlights for key points, serif or monospace where they help
+- **Voice:** tap the mic in the AI panel and speak; the message is sent when you tap again and the reply is read aloud (turn voice replies off with the speaker button)
 - Shows its work like a coding assistant: searches run, pages read, and each edit with a `+added −removed` line count
 - Everything one request changed is a single undo step, and each request gets an "Undo these changes" button
 - The chat is saved per note; "New chat" starts over
@@ -107,6 +113,7 @@ Then open http://localhost:4000.
 | `GEMINI_API_KEY` | (empty) | Gemini API key from aistudio.google.com/apikey. Without it the app works and the AI panel says the AI is off. |
 | `AI_MODEL` | `gemini-3.5-flash-lite` | Gemini model the assistant uses. `gemini-3.6-flash` or `gemini-3.8-flash` write better but are slower and have smaller free limits. |
 | `AI_THINKING` | `low` | `low`, `medium` or `high`: how much the model thinks before answering |
+| `AI_IMAGE_MODEL` | (empty) | Gemini image model (e.g. `gemini-3.1-flash-image`) to let the AI generate pictures. Needs a plan that includes image generation; the free tier doesn't. |
 
 In development the server restarts by itself when `server/.env` changes.
 
@@ -135,6 +142,10 @@ Base URL: `/api`. All responses are JSON.
 | `GET` | `/api/notes/:id/ai` | The note's AI chat transcript, and whether the AI is configured | `200` |
 | `POST` | `/api/notes/:id/ai/messages` | Send `{ "prompt", "noteHtml" }` to the AI. Streams progress as Server-Sent Events | `200` (event stream) |
 | `DELETE` | `/api/notes/:id/ai` | Clear the note's AI chat ("New chat") | `204` |
+| `POST` | `/api/uploads` | Upload an image (multipart field `image`; PNG, JPEG, GIF or WebP, max 10 MB). Returns `{ id, url }` | `201` |
+| `GET` | `/api/uploads/:id` | Download a stored image (cached for a year) | `200` |
+| `POST` | `/api/ai/ocr` | Read the text in a photo (multipart field `image`). Returns `{ html }` | `200` (`422` if no text) |
+| `POST` | `/api/ai/transcribe` | Speech to text (multipart field `audio`: WebM, Ogg, WAV, MP3, M4A, max 20 MB). Returns `{ text }` | `200` |
 
 `content` is the editor document as JSON (`{ "type": "doc", "content": [...] }`). On every save the server derives `title` (the first line, like Apple Notes) and `plainText` (used for search and previews).
 
@@ -172,12 +183,17 @@ The server runs an **agent loop** (`server/src/ai/agent.js`) for each message:
 2. The server calls Gemini (Interactions API) with these tools, all of which run on our server:
    - `edit_note` (exact find-and-replace on the note's HTML), `append_to_note`, `write_note`, `view_note`
    - `web_search` (searches Wikipedia) and `read_webpage` (downloads a public page and extracts its text)
+   - `find_image` (copies a Wikipedia photo into our storage) and, when `AI_IMAGE_MODEL` is set, `generate_image`
 3. Gemini's reply streams back. Before an edit is applied, the server replays it into the note a few characters at a time, so the user watches the AI write (with a blinking cursor).
 4. The server runs the requested tools on its copy of the note, sends the results back, and repeats until Gemini answers without calling a tool.
 5. Gemini keeps the conversation on its side; we store the last interaction id (`previous_interaction_id`) and the chat transcript in MongoDB (`AiConversation`). The browser turns all the changes into one undo step and autosaves the note as usual.
 6. When Google's rate limit is hit (common on the free tier), the request is retried after 10, 20 and 40 seconds.
 
 Progress reaches the browser as Server-Sent Events: `text`, `status`, `search`, `search_results`, `fetch`, `fetch_result`, `edit_start`, `note` (live preview), `edit`, `edit_error`, `done` and `error`.
+
+Uploads are stored in MongoDB **GridFS** (bucket `uploads`), so images live in the same database as the notes. A file's type is decided from its first bytes ("magic numbers"), not from the name or the browser's claim. Notes only show images stored by this server, so they never load pictures (or tracking pixels) from other websites.
+
+Scan Handwriting and speech-to-text are single Gemini requests (`server/src/ai/media.js`). In the browser, dictation and voice chat use the built-in speech recognition where it exists and fall back to recording audio and sending it to `/api/ai/transcribe`. Spoken replies use the browser's speech synthesis.
 
 Safety:
 - Tool input is validated with Zod before it runs.
