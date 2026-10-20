@@ -1,112 +1,157 @@
 import { z } from 'zod';
 import { diffStats } from './diff.js';
 import { ToolError } from './noteDocument.js';
+import { readWebpage, searchWikipedia } from './web.js';
 
 const MAX_HTML = 500_000;
 
-// Note-editing tools. eager_input_streaming makes the API stream each tool's HTML as it is
-// written (instead of all at once at the end), which is what lets the note update live.
-// With it on, the API no longer validates tool input, so every input is checked with zod below.
-export const NOTE_TOOLS = [
+// Function declarations Gemini can call. They all run on this server.
+export const TOOLS = [
   {
+    type: 'function',
     name: 'view_note',
     description:
       "Returns the note's current HTML. Call it when you need to see the exact HTML again after several edits, before an edit_note whose old_html you are unsure of.",
-    eager_input_streaming: true,
-    input_schema: { type: 'object', properties: {}, additionalProperties: false },
+    parameters: { type: 'object', properties: {} },
   },
   {
+    type: 'function',
     name: 'edit_note',
     description:
       "Replaces one exact snippet of the note's HTML with new HTML, like find-and-replace. Use it for targeted changes: rewriting, fixing or restyling a passage, inserting content next to existing content (put the neighbouring HTML in old_html and repeat it in new_html), or deleting content (empty new_html). old_html must be copied exactly from the current note HTML and must occur exactly once; include enough surrounding HTML to make it unique.",
-    eager_input_streaming: true,
-    input_schema: {
+    parameters: {
       type: 'object',
       properties: {
         old_html: { type: 'string', description: 'Exact HTML currently in the note, occurring exactly once.' },
         new_html: { type: 'string', description: 'HTML that replaces old_html. May be empty to delete.' },
       },
       required: ['old_html', 'new_html'],
-      additionalProperties: false,
     },
   },
   {
+    type: 'function',
     name: 'append_to_note',
     description:
       'Adds HTML at the end of the note. Use it to add new sections, research findings, tables or diagrams after the existing content.',
-    eager_input_streaming: true,
-    input_schema: {
+    parameters: {
       type: 'object',
       properties: { html: { type: 'string', description: 'HTML to add at the end of the note.' } },
       required: ['html'],
-      additionalProperties: false,
     },
   },
   {
+    type: 'function',
     name: 'write_note',
     description:
       'Replaces the whole note with new HTML. Use it only when the note is empty or nearly empty, or when the user asks for a complete rewrite; for anything smaller use edit_note or append_to_note.',
-    eager_input_streaming: true,
-    input_schema: {
+    parameters: {
       type: 'object',
       properties: { html: { type: 'string', description: 'The complete note as HTML, starting with an <h1> title.' } },
       required: ['html'],
-      additionalProperties: false,
+    },
+  },
+  {
+    type: 'function',
+    name: 'web_search',
+    description:
+      'Searches Wikipedia and returns matching articles with short snippets and links. Use it to research facts, people, places, history, science and other encyclopedic topics, then call read_webpage on the most relevant results. It matches article titles and keywords, so search for the topic itself (for example "Express.js" or "Tokyo"), not a question.',
+    parameters: {
+      type: 'object',
+      properties: { query: { type: 'string', description: 'The topic to look up, in one to four words.' } },
+      required: ['query'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'read_webpage',
+    description:
+      "Downloads a public web page and returns its title and main text. Use it on search results, on links the user gives, or on well-known pages (official documentation, a project's website) when you know their address.",
+    parameters: {
+      type: 'object',
+      properties: { url: { type: 'string', description: 'Full http(s) address of the page.' } },
+      required: ['url'],
     },
   },
 ];
 
-// Anthropic-hosted research tools: they run on Anthropic's servers, not here.
-export const WEB_TOOLS = [
-  { type: 'web_search_20260209', name: 'web_search', max_uses: 8 },
-  { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 8 },
-];
+export const EDIT_TOOL_NAMES = new Set(['edit_note', 'append_to_note', 'write_note']);
 
+// Every tool's arguments are validated before it runs: model output is untrusted input.
 const inputSchemas = {
   view_note: z.object({}),
   edit_note: z.object({ old_html: z.string().min(1).max(MAX_HTML), new_html: z.string().max(MAX_HTML) }),
   append_to_note: z.object({ html: z.string().min(1).max(MAX_HTML) }),
   write_note: z.object({ html: z.string().min(1).max(MAX_HTML) }),
+  web_search: z.object({ query: z.string().trim().min(1).max(200) }),
+  read_webpage: z.object({ url: z.string().trim().url().max(2000) }),
 };
 
-export const EDIT_TOOL_NAMES = new Set(['edit_note', 'append_to_note', 'write_note']);
-
 /**
- * Runs one note tool against the working copy of the note.
- * Returns the tool_result block for Claude and, for edits, a summary of the change.
+ * Runs one tool call and returns { output, isError } for Gemini.
+ * `ctx` holds the note being edited, the transcript, emit() for live events and the abort signal.
  */
-export function runNoteTool(doc, block) {
-  const result = (content, isError = false) => ({
-    type: 'tool_result',
-    tool_use_id: block.id,
-    content,
-    ...(isError && { is_error: true }),
-  });
+export async function runTool(call, { doc, transcript, emit, signal }) {
+  const schema = inputSchemas[call.name];
+  if (!schema) return { output: `Unknown tool: ${call.name}`, isError: true };
 
-  const schema = inputSchemas[block.name];
-  if (!schema) return { toolResult: result(`Unknown tool: ${block.name}`, true) };
-
-  // The tolerant streaming parser can hand back a cut-off object, so validate before running.
-  const parsed = schema.safeParse(block.input);
+  const parsed = schema.safeParse(call.args);
   if (!parsed.success) {
-    return { toolResult: result(JSON.stringify({ INVALID_JSON: JSON.stringify(block.input) }), true) };
+    const problem = parsed.error.issues.map((issue) => `${issue.path.join('.') || 'input'}: ${issue.message}`).join('; ');
+    return { output: `Invalid arguments: ${problem}`, isError: true };
   }
-
   const input = parsed.data;
-  if (block.name === 'view_note') return { toolResult: result(doc.html || '<p></p>') };
 
-  const before = doc.html;
   try {
-    if (block.name === 'write_note') doc.write(input.html);
-    if (block.name === 'append_to_note') doc.append(input.html);
-    if (block.name === 'edit_note') doc.edit(input.old_html, input.new_html);
+    switch (call.name) {
+      case 'view_note':
+        return { output: doc.html || '<p></p>' };
+
+      case 'write_note':
+      case 'append_to_note':
+      case 'edit_note': {
+        const before = doc.html;
+        if (call.name === 'write_note') doc.write(input.html);
+        if (call.name === 'append_to_note') doc.append(input.html);
+        if (call.name === 'edit_note') doc.edit(input.old_html, input.new_html);
+
+        const edit = { tool: call.name, ...diffStats(before, doc.html) };
+        emit('edit', { id: call.id, ...edit, html: doc.html });
+        transcript.push({ type: 'edit', ...edit });
+        return { output: 'Done. The note is updated.' };
+      }
+
+      case 'web_search': {
+        emit('search', { id: call.id, query: input.query });
+        const results = await searchWikipedia(input.query, signal);
+        emit('search_results', { id: call.id, results: results.map(({ title, url }) => ({ title, url })) });
+        transcript.push({ type: 'search', query: input.query, results: results.map(({ title, url }) => ({ title, url })) });
+        if (results.length === 0) return { output: 'No Wikipedia articles matched. Try different words.' };
+        return {
+          output: results.map((r, i) => `${i + 1}. ${r.title}\n   ${r.url}\n   ${r.snippet}`).join('\n'),
+        };
+      }
+
+      case 'read_webpage': {
+        emit('fetch', { id: call.id, url: input.url });
+        const page = await readWebpage(input.url, signal);
+        emit('fetch_result', { id: call.id, title: page.title });
+        transcript.push({ type: 'fetch', url: page.url, title: page.title });
+        return { output: `Title: ${page.title}\nURL: ${page.url}\n\n${page.text || '(The page has no readable text.)'}` };
+      }
+
+      default:
+        return { output: `Unknown tool: ${call.name}`, isError: true };
+    }
   } catch (err) {
-    if (err instanceof ToolError) return { toolResult: result(err.message, true), error: err.message };
+    if (signal.aborted) throw err;
+    if (err instanceof ToolError) {
+      if (EDIT_TOOL_NAMES.has(call.name)) emit('edit_error', { id: call.id, message: err.message });
+      return { output: err.message, isError: true };
+    }
+    // Network trouble while researching is reported to the AI, which can try another source.
+    if (call.name === 'web_search' || call.name === 'read_webpage') {
+      return { output: `Could not complete the request: ${err.message}`, isError: true };
+    }
     throw err;
   }
-
-  return {
-    toolResult: result('Done. The note is updated.'),
-    edit: { tool: block.name, ...diffStats(before, doc.html) },
-  };
 }

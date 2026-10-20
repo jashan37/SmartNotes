@@ -1,232 +1,221 @@
-import Anthropic from '@anthropic-ai/sdk';
+import { GoogleGenAI } from '@google/genai';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { env } from '../config/env.js';
-import { logger } from '../utils/logger.js';
 import { NoteDocument } from './noteDocument.js';
 import { SYSTEM_PROMPT } from './prompt.js';
-import { EDIT_TOOL_NAMES, NOTE_TOOLS, WEB_TOOLS, runNoteTool } from './tools.js';
+import { EDIT_TOOL_NAMES, TOOLS, runTool } from './tools.js';
 
-const MAX_STEPS = 25; // model calls per user message, so a confused turn can't loop forever
-const MAX_JSON_RETRIES = 2;
-const PREVIEW_INTERVAL_MS = 60;
+const MAX_STEPS = 20; // model calls per user message, so a confused turn can't loop forever
+const REQUEST_TIMEOUT_MS = 180_000;
+const RETRY_DELAYS_S = [10, 20, 40];
 
-const BETAS = [
-  'thinking-display-updates-2026-08-18', // short progress notes while the AI works
-  'server-side-fallback-2026-07-01', // retry on another model if a request is declined
-  'thinking-binding-controls-2026-08-01', // never fail a chat over a saved-thinking mismatch
-];
+// Gemini sends a tool's arguments in one piece, so edits are replayed into the note
+// over a short time: the user sees the AI "write" instead of the note jumping.
+const REVEAL_FRAME_MS = 45;
+const REVEAL_MS_PER_CHAR = 2.5;
+const REVEAL_MIN_MS = 400;
+const REVEAL_MAX_MS = 3500;
 
 let client = null;
 
 export function isAiConfigured() {
-  return Boolean(env.ANTHROPIC_API_KEY);
+  return Boolean(env.GEMINI_API_KEY);
 }
 
 function getClient() {
-  client ??= new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  client ??= new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
   return client;
 }
 
 // Thrown for problems the user should see in the chat panel.
 export class AgentError extends Error {}
 
-// The current note and the date travel in the user message (not the system prompt),
-// so the conversation's earlier messages never change.
-function userTurn(prompt, noteHtml) {
+// The current note and the date travel with every user message, because the user may have
+// edited the note since the last turn.
+function userMessage(prompt, noteHtml) {
   const today = new Date().toISOString().slice(0, 10);
-  return {
-    role: 'user',
-    content: [
-      {
-        type: 'text',
-        text: `Today's date: ${today}\n\n<current_note>\n${noteHtml || '<p></p>'}\n</current_note>\n\n${prompt}`,
-      },
-    ],
-  };
+  return `Today's date: ${today}\n\n<current_note>\n${noteHtml || '<p></p>'}\n</current_note>\n\n${prompt}`;
 }
 
-// API responses are stored and sent back later, so keep a plain-JSON copy
-// (the SDK's streamed blocks carry lazy getters).
-const plain = (value) => JSON.parse(JSON.stringify(value));
-
-function searchResults(block) {
-  if (!Array.isArray(block.content)) return [];
-  return block.content
-    .filter((r) => r.type === 'web_search_result')
-    .slice(0, 8)
-    .map((r) => ({ title: r.title, url: r.url }));
+function parseArguments(raw) {
+  if (raw && typeof raw === 'object') return raw;
+  try {
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return null; // reported to the model as invalid arguments
+  }
 }
 
-function fetchedTitle(block) {
-  const result = block.content;
-  if (result?.type !== 'web_fetch_result') return null;
-  return result.content?.title || result.url;
-}
-
-// Adds this step's text and research activity to the chat transcript, in order.
-function recordActivity(transcript, content) {
-  const research = new Map(); // server tool id -> transcript item
-  for (const block of content) {
-    if (block.type === 'text' && block.text.trim()) {
-      const last = transcript.at(-1);
-      if (last?.type === 'text') last.text += block.text;
-      else transcript.push({ type: 'text', text: block.text });
-    } else if (block.type === 'server_tool_use' && block.name === 'web_search') {
-      const item = { type: 'search', query: block.input?.query ?? '', results: [] };
-      research.set(block.id, item);
-      transcript.push(item);
-    } else if (block.type === 'server_tool_use' && block.name === 'web_fetch') {
-      const item = { type: 'fetch', url: block.input?.url ?? '', title: null };
-      research.set(block.id, item);
-      transcript.push(item);
-    } else if (block.type === 'web_search_tool_result' && research.has(block.tool_use_id)) {
-      research.get(block.tool_use_id).results = searchResults(block);
-    } else if (block.type === 'web_fetch_tool_result' && research.has(block.tool_use_id)) {
-      research.get(block.tool_use_id).title = fetchedTitle(block);
+// The free Gemini tier allows only a few requests per minute, and one AI message can need
+// several. When Google says "too many requests", wait and try again instead of failing.
+// (Errors only happen here before any output was streamed, so a retry never repeats text.)
+async function createWithRetry(params, { emit, signal }) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await getClient().interactions.create(params, { signal, timeout_ms: REQUEST_TIMEOUT_MS });
+    } catch (err) {
+      const retryable = err.status === 429 || err.status === 500 || err.status === 503;
+      if (!retryable || attempt >= RETRY_DELAYS_S.length || signal.aborted) throw err;
+      const seconds = RETRY_DELAYS_S[attempt];
+      emit('status', { text: `The AI is busy. Trying again in ${seconds} seconds…` });
+      await sleep(seconds * 1000, undefined, { signal });
     }
   }
 }
 
 /**
- * Streams one model call. Forwards text, progress notes, research activity and live
- * previews of note edits to the browser through `emit`, and resolves with the final message.
+ * One model call. Streams text and status to the browser and resolves with
+ * { id, status, text, calls: [{ id, name, args }] }.
  */
-async function streamStep({ messages, doc, emit, signal }) {
-  const stream = getClient().beta.messages.stream(
+async function streamStep({ input, previousId, emit, signal }) {
+  const stream = await createWithRetry(
     {
       model: env.AI_MODEL,
-      max_tokens: 64000,
-      betas: BETAS,
-      fallbacks: 'default',
-      thinking: {
-        type: 'adaptive',
-        display: 'updates',
-        block_binding: { prefix_mismatch_behavior: 'drop_block' },
-      },
-      output_config: { effort: env.AI_EFFORT },
-      cache_control: { type: 'ephemeral' }, // caches the conversation so far for the next step
-      system: SYSTEM_PROMPT,
-      tools: [...NOTE_TOOLS, ...WEB_TOOLS],
-      messages,
+      system_instruction: SYSTEM_PROMPT,
+      input,
+      tools: TOOLS,
+      generation_config: { thinking_level: env.AI_THINKING, thinking_summaries: 'auto' },
+      ...(previousId && { previous_interaction_id: previousId }),
+      stream: true,
     },
-    { signal },
+    { emit, signal },
   );
 
-  let lastPreview = 0;
+  let id = null;
+  let status = null;
+  let text = '';
+  const calls = new Map(); // step index -> { id, name, raw }
 
-  stream.on('streamEvent', (event, snapshot) => {
-    if (event.type === 'content_block_start') {
-      const block = event.content_block;
-      if (block.type === 'tool_use' && EDIT_TOOL_NAMES.has(block.name)) {
-        emit('edit_start', { id: block.id, tool: block.name });
-      } else if (block.type === 'web_search_tool_result') {
-        emit('search_results', { id: block.tool_use_id, results: searchResults(block) });
-      } else if (block.type === 'web_fetch_tool_result') {
-        emit('fetch_result', { id: block.tool_use_id, title: fetchedTitle(block) });
-      }
-      return;
-    }
+  for await (const event of stream) {
+    switch (event.event_type) {
+      case 'interaction.created':
+        id = event.interaction?.id ?? id;
+        break;
 
-    if (event.type === 'content_block_delta') {
-      const { delta } = event;
-      if (delta.type === 'text_delta') {
-        emit('text', { text: delta.text });
-      } else if (delta.type === 'thinking_delta' && delta.thinking) {
-        emit('status', { text: delta.thinking });
-      } else if (delta.type === 'input_json_delta') {
-        const block = snapshot.content[event.index];
-        const now = Date.now();
-        if (block?.type === 'tool_use' && now - lastPreview >= PREVIEW_INTERVAL_MS) {
-          lastPreview = now;
-          let input;
-          try {
-            input = block.input; // partial object parsed from the JSON streamed so far
-          } catch {
-            return;
-          }
-          const html = doc.preview(block.name, input);
-          if (html !== null) emit('note', { html });
+      case 'step.start':
+        if (event.step?.type === 'function_call') {
+          const { id: callId, name, arguments: args } = event.step;
+          calls.set(event.index, { id: callId, name, raw: args && Object.keys(args).length ? args : '' });
+          if (EDIT_TOOL_NAMES.has(name)) emit('edit_start', { id: callId, tool: name });
         }
-      }
-      return;
-    }
+        break;
 
-    if (event.type === 'content_block_stop') {
-      const block = snapshot.content[event.index];
-      if (block?.type === 'server_tool_use' && block.name === 'web_search') {
-        emit('search', { id: block.id, query: block.input?.query ?? '' });
-      } else if (block?.type === 'server_tool_use' && block.name === 'web_fetch') {
-        emit('fetch', { id: block.id, url: block.input?.url ?? '' });
-      } else if (block?.type === 'thinking') {
-        emit('status_end', {});
+      case 'step.delta': {
+        const { delta } = event;
+        if (delta.type === 'text' && delta.text) {
+          text += delta.text;
+          emit('text', { text: delta.text });
+        } else if (delta.type === 'arguments_delta') {
+          const call = calls.get(event.index);
+          if (call && typeof call.raw === 'string') call.raw += delta.arguments ?? '';
+        } else if (delta.type === 'thought_summary' && delta.content?.type === 'text' && delta.content.text) {
+          emit('status', { text: delta.content.text });
+        }
+        break;
       }
-    }
-  });
 
-  return stream.finalMessage();
+      case 'interaction.completed':
+        id = event.interaction?.id ?? id;
+        status = event.interaction?.status ?? status;
+        break;
+
+      case 'error':
+        throw new AgentError(event.error?.message ?? 'The AI service reported an error.');
+
+      default:
+        break;
+    }
+  }
+
+  return {
+    id,
+    status,
+    text,
+    calls: [...calls.values()].map((call) => ({ id: call.id, name: call.name, args: parseArguments(call.raw) })),
+  };
+}
+
+// Replays an edit into the note a few characters at a time.
+async function revealEdit(doc, call, emit, signal) {
+  const field = call.name === 'edit_note' ? 'new_html' : 'html';
+  const full = call.args?.[field];
+  if (typeof full !== 'string' || full.length === 0) return;
+
+  const duration = Math.min(REVEAL_MAX_MS, Math.max(REVEAL_MIN_MS, full.length * REVEAL_MS_PER_CHAR));
+  const frames = Math.max(1, Math.round(duration / REVEAL_FRAME_MS));
+
+  for (let frame = 1; frame < frames; frame += 1) {
+    if (signal.aborted) return;
+    const partial = full.slice(0, Math.floor((full.length * frame) / frames));
+    const html = doc.preview(call.name, { ...call.args, [field]: partial });
+    if (html === null) return; // e.g. old_html doesn't match: the tool will report the error
+    emit('note', { html });
+    await sleep(REVEAL_FRAME_MS, undefined, { signal });
+  }
 }
 
 /**
- * Runs the agent for one user message: model call -> run requested tools -> repeat,
- * until Claude answers without asking for a tool.
+ * Runs the agent for one user message: model call -> run the tools it asks for -> repeat,
+ * until it answers without calling a tool.
  *
- * `messages` (API history) and `transcript` (what the chat panel shows) are updated in place,
- * always leaving `messages` in a state the API accepts, even if the turn is stopped midway.
+ * Gemini keeps the conversation on its side; we only remember the last finished
+ * interaction's id (`state.lastInteractionId`) and continue from it next time.
  */
-export async function runAgentTurn({ messages, transcript, prompt, noteHtml, emit, signal }) {
+export async function runAgentTurn({ state, transcript, prompt, noteHtml, emit, signal }) {
   const doc = new NoteDocument(noteHtml);
-  messages.push(userTurn(prompt, noteHtml));
   transcript.push({ type: 'user', text: prompt });
 
-  let jsonRetries = 0;
+  let input = userMessage(prompt, noteHtml);
+  let previousId = state.lastInteractionId ?? null;
 
   for (let step = 1; step <= MAX_STEPS; step += 1) {
-    let message;
+    let result;
     try {
-      message = await streamStep({ messages, doc, emit, signal });
-      jsonRetries = 0;
+      result = await streamStep({ input, previousId, emit, signal });
     } catch (err) {
-      // With streamed tool input, unparseable JSON rejects the stream: re-issue that step.
-      // API errors and a user's Stop are passed on.
-      if (err instanceof Anthropic.APIError || signal.aborted || jsonRetries >= MAX_JSON_RETRIES) throw err;
-      jsonRetries += 1;
-      logger.warn(`AI tool input was not valid JSON, retrying the step (${err.message})`);
-      continue;
-    }
-
-    recordActivity(transcript, message.content);
-
-    if (message.stop_reason === 'refusal') {
-      throw new AgentError("The AI couldn't help with this request. Try rephrasing it.");
-    }
-
-    // A long server-side step (web research) paused: send the turn back to let it continue.
-    if (message.stop_reason === 'pause_turn') {
-      messages.push({ role: 'assistant', content: plain(message.content) });
-      continue;
-    }
-
-    const toolCalls = message.content.filter((block) => block.type === 'tool_use');
-
-    // Never run a tool whose input was cut off by the output limit.
-    if (message.stop_reason === 'max_tokens' && toolCalls.length > 0) {
-      throw new AgentError('The AI ran out of room while writing. Try asking for a shorter piece.');
-    }
-
-    messages.push({ role: 'assistant', content: plain(message.content) });
-    if (toolCalls.length === 0) return { html: doc.html };
-
-    // Results for every tool call go back together in one user message.
-    const toolResults = toolCalls.map((block) => {
-      const { toolResult, edit, error } = runNoteTool(doc, block);
-      if (edit) {
-        emit('edit', { id: block.id, ...edit, html: doc.html });
-        transcript.push({ type: 'edit', ...edit });
-      } else if (error) {
-        emit('edit_error', { id: block.id, message: error });
+      // Stored conversations expire after a while. If the old one is gone, start a fresh one.
+      if (step === 1 && previousId && (err.status === 404 || err.status === 400) && !signal.aborted) {
+        previousId = null;
+        step -= 1;
+        continue;
       }
-      return toolResult;
-    });
-    messages.push({ role: 'user', content: toolResults });
+      throw err;
+    }
+
+    if (result.text.trim()) {
+      const last = transcript.at(-1);
+      if (last?.type === 'text') last.text += result.text;
+      else transcript.push({ type: 'text', text: result.text });
+    }
+
+    if (result.status === 'completed' && result.calls.length === 0) {
+      state.lastInteractionId = result.id;
+      return { html: doc.html };
+    }
+    if (result.calls.length === 0) {
+      throw new AgentError(`The AI stopped unexpectedly (${result.status ?? 'no status'}). Try again.`);
+    }
+
+    // Run every requested tool, then send all the results back in one go.
+    const outputs = [];
+    for (const call of result.calls) {
+      if (!call.args) {
+        outputs.push({ call, output: 'Invalid arguments: they were not valid JSON.', isError: true });
+        continue;
+      }
+      if (EDIT_TOOL_NAMES.has(call.name)) await revealEdit(doc, call, emit, signal);
+      const { output, isError } = await runTool(call, { doc, transcript, emit, signal });
+      outputs.push({ call, output, isError });
+    }
+
+    input = outputs.map(({ call, output, isError }) => ({
+      type: 'function_result',
+      name: call.name,
+      call_id: call.id,
+      result: output,
+      ...(isError && { is_error: true }),
+    }));
+    previousId = result.id;
   }
 
   throw new AgentError('The AI stopped after too many steps. Try breaking the request into smaller parts.');

@@ -4,9 +4,9 @@ import mongoose from 'mongoose';
 const aiConversationSchema = new mongoose.Schema(
   {
     note: { type: mongoose.Schema.Types.ObjectId, ref: 'Note', required: true, index: true },
-    // Full history in Claude API format (including tool calls), sent back on every turn.
-    // Stored exactly as received: the API checks that earlier turns are unchanged.
-    messages: { type: [mongoose.Schema.Types.Mixed], default: [] },
+    // Gemini stores the conversation itself; we keep the id of the last finished
+    // interaction and continue from it (Interactions API `previous_interaction_id`).
+    lastInteractionId: { type: String, default: null },
     // Simplified history for the chat panel: messages, searches, pages read, note edits.
     transcript: { type: [mongoose.Schema.Types.Mixed], default: [] },
   },
@@ -18,7 +18,7 @@ const aiConversationSchema = new mongoose.Schema(
       versionKey: false,
       transform: (_doc, ret) => {
         delete ret._id;
-        delete ret.messages; // internal: the browser only needs the transcript
+        delete ret.lastInteractionId; // internal: the browser only needs the transcript
         return ret;
       },
     },
