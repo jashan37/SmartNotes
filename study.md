@@ -1940,7 +1940,7 @@ services:
     runtime: node
     plan: free
     region: singapore
-    branch: final
+    branch: main
     buildCommand: npm ci --include=dev && npm run build    # Vite is a dev dependency, needed to build
     startCommand: npm start
     healthCheckPath: /api/health
@@ -1957,7 +1957,7 @@ services:
         value: "true"
 ```
 
-- Every push to the `final` branch builds and deploys automatically (**continuous deployment**).
+- Every push to the `main` branch builds and deploys automatically (**continuous deployment**).
 - Render terminates **HTTPS** and forwards requests; that's why the app sets `trust proxy` and uses `Secure` cookies in production.
 - Secrets live in Render's environment, separate from the local `server/.env`: a rotated Gemini key must be updated in both places.
 - Free plan rules: 750 free instance hours per workspace per month; services sleep after 15 minutes without traffic (SmartNotes keeps itself awake); free services may be restarted at any time.
@@ -2008,7 +2008,7 @@ What to test for each endpoint: the success case, invalid input (400 + details),
 - **AI:** Gemini function calling in an agent loop (max 20 steps); the note as numbered blocks; block tools; Zod-validated arguments; rewrite guard; live preview; SSE to the browser; reply argument ends turns early with a background finish; retries with exponential back-off; SSRF-safe research.
 - **Client:** components + hooks; AuthContext; custom History-API router; fetch wrapper with one error type; debounced autosave; prefetch; block-level `applyHtml`; Pointer Events; Web Speech.
 - **Performance:** immutable caching of hashed assets, prefetch, lazy Mermaid, block diffs, bcrypt cost 10, keep-awake.
-- **Deploy:** Render Blueprint (`render.yaml`) from the `final` branch, secrets in the dashboard, health check; Atlas M0 with a least-privilege user; multi-stage Dockerfile and docker-compose.
+- **Deploy:** Render Blueprint (`render.yaml`) from the `main` branch, secrets in the dashboard, health check; Atlas M0 with a least-privilege user; multi-stage Dockerfile and docker-compose.
 
 ## 58. Key numbers
 
