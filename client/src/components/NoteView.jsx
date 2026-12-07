@@ -61,6 +61,7 @@ export default function NoteView({
   onDelete,
   onTogglePin,
   onShare,
+  onExport,
   onBack,
   busy,
   editorRef,
@@ -155,6 +156,7 @@ export default function NoteView({
           onTogglePin={onTogglePin}
           pinned={note.pinned}
           onShare={onShare}
+          onExport={onExport}
           onBack={onBack}
           busy={busy}
           locked={aiBusy}

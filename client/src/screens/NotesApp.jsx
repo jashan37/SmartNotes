@@ -14,6 +14,7 @@ import { useAutosave } from '../hooks/useAutosave.js';
 import { useMediaQuery } from '../hooks/useMediaQuery.js';
 import { usePersistentState } from '../hooks/usePersistentState.js';
 import { navigate } from '../router.js';
+import { downloadFile } from '../utils/download.js';
 import { ERROR_EVENT } from '../utils/events.js';
 
 const SIDEBAR = { initial: 300, min: 220, max: 440 };
@@ -164,6 +165,15 @@ export default function NotesApp({ noteId }) {
     });
   };
 
+  // Save pending edits first, so the file has everything that's on screen.
+  const exportNote = (format) => {
+    runAction(async () => {
+      await autosave.flush();
+      const { blob, fileName } = await notesApi.exportNote(note.id, format);
+      downloadFile(blob, fileName);
+    });
+  };
+
   const deleteNote = () => {
     setConfirmingDelete(false);
     runAction(async () => {
@@ -200,6 +210,7 @@ export default function NotesApp({ noteId }) {
         onDelete={() => setConfirmingDelete(true)}
         onTogglePin={togglePin}
         onShare={() => setSharing(true)}
+        onExport={exportNote}
         onBack={isPhone ? backToList : undefined}
         busy={busy}
         editorRef={editorRef}
