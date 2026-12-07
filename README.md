@@ -32,6 +32,7 @@
 
 **Sharing**
 - **Share a Copy:** creates a link to a read-only snapshot of a note. Anyone with the link can read it and, once signed in, save their own copy (photos included). Update the copy or stop sharing at any time.
+- **Export:** download a note as a **PDF**, **Markdown** (`.md`) or **plain text** (`.txt`) file from the download button in the toolbar. The file is named after the note's title.
 
 **Fair use limits** (per user, configurable)
 - AI requests: **20 per day** and **200 per month** (each AI message, handwriting scan or Gemini transcription counts as one)
@@ -146,6 +147,7 @@ Signed-in requests use the `sn_session` cookie (browsers) or `Authorization: Bea
 | `PATCH` | `/api/notes/:id` | `{ content }` and/or `{ pinned }` |
 | `DELETE` | `/api/notes/:id` | Delete a note (with its AI chat, shared link and unused photos) |
 | `GET` / `POST` / `DELETE` | `/api/notes/:id/share` | Get, create/update, or stop the note's shared copy |
+| `GET` | `/api/notes/:id/export?format=pdf\|md\|txt` | Download the note as a PDF, Markdown or text file |
 | `GET` | `/api/shares/:token` | Read a shared copy (public) |
 | `POST` | `/api/shares/:token/copy` | Save a shared copy (with its photos) to your notes |
 | `POST` | `/api/uploads` | Upload a photo (multipart `image`, max 10 MB, counts against storage) |
@@ -164,6 +166,8 @@ Common errors: `400` invalid input · `401` not signed in · `404` not found (al
 **Sign-in.** Passwords are hashed with bcrypt (12 rounds). Signing in sets a JWT in an **httpOnly, SameSite=Lax, Secure** cookie: page scripts can't read it (XSS can't steal it) and other sites can't use it (CSRF). Unknown emails take as long to check as wrong passwords, so attackers can't find out which accounts exist. Sign-in has its own rate limit.
 
 **Privacy.** Every note query includes `owner: req.user._id`, so other users' notes behave as if they don't exist (404). Photos are only served to their owner or through a shared copy that shows them.
+
+**Export.** The server builds the file from the note's saved JSON (the TipTap document), not from the page. `utils/noteExport.js` walks the document tree and writes Markdown or plain text: headings, bold/italic/strikethrough, links, bulleted, numbered and nested lists, checklists (`- [x]`), quotes, tables, code and diagrams (as `mermaid` code blocks). `utils/notePdf.js` draws the same blocks with **pdfkit** and streams the PDF straight into the response. PNG and JPEG photos are read from GridFS (only the note owner's own files); other images become a short label. The `Content-Disposition` header names the download after the note's title. Before downloading, the browser saves any unsaved edits so the file matches the screen. pdfkit's built-in fonts only cover Western European characters, so other scripts and emoji don't show in the PDF (Markdown and text keep them).
 
 **Limits.** AI use is counted per user per UTC day and month. Checking and counting happen in **one atomic MongoDB update** (an update pipeline with a condition), so parallel requests can't slip past the limit. If the AI fails on our side, the request is given back. Storage is the total size of a user's files in GridFS. Deleting a note deletes photos nothing else uses.
 
