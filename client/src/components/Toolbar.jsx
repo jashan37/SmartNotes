@@ -1,7 +1,8 @@
 import { useEditorState } from '@tiptap/react';
-import { ChevronLeft, ImagePlus, Link, Mic, Pin, PinOff, Share, Sparkles, SquarePen, Table, Trash } from 'lucide-react';
+import { ChevronLeft, Download, ImagePlus, Link, Mic, Pin, PinOff, Share, Sparkles, SquarePen, Table, Trash } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyStyle, insertTable } from '../editor/formatting.js';
+import ExportMenu from './ExportMenu.jsx';
 import FormatMenu from './FormatMenu.jsx';
 import { ChecklistIcon } from './icons.jsx';
 import LinkPopover from './LinkPopover.jsx';
@@ -18,6 +19,7 @@ export default function Toolbar({
   onTogglePin,
   pinned,
   onShare,
+  onExport,
   onBack,
   busy,
   locked,
@@ -27,11 +29,12 @@ export default function Toolbar({
   onScanHandwriting,
   dictation,
 }) {
-  const [openPanel, setOpenPanel] = useState(null); // 'format' | 'table' | 'link' | 'media' | null
+  const [openPanel, setOpenPanel] = useState(null); // 'format' | 'table' | 'link' | 'media' | 'export' | null
   const formatRef = useRef(null);
   const tableRef = useRef(null);
   const linkRef = useRef(null);
   const mediaRef = useRef(null);
+  const exportRef = useRef(null);
 
   const state = useEditorState({
     editor,
@@ -179,6 +182,21 @@ export default function Toolbar({
         >
           <Mic />
         </ToolbarButton>
+
+        <span className="popover-anchor" ref={exportRef}>
+          <ToolbarButton
+            label="Export"
+            aria-haspopup="menu"
+            aria-expanded={openPanel === 'export'}
+            onClick={() => togglePanel('export')}
+            disabled={busy}
+          >
+            <Download />
+          </ToolbarButton>
+          <Popover open={openPanel === 'export'} onClose={closePanel} anchorRef={exportRef} label="Export">
+            <ExportMenu onExport={onExport} onClose={closePanel} />
+          </Popover>
+        </span>
 
         <ToolbarButton label="Share a Copy" onClick={onShare} disabled={busy}>
           <Share />

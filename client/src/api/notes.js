@@ -85,7 +85,35 @@ export const notesApi = {
   async unshare(id) {
     await request(`${BASE}/${id}/share`, { method: 'DELETE' });
   },
+
+  // ---- Export ----
+  // Downloads the note as a file. format is 'pdf', 'md' or 'txt'.
+  async exportNote(id, format) {
+    let response;
+    try {
+      response = await fetch(`${BASE}/${id}/export?format=${format}`);
+    } catch {
+      throw new RequestError("Can't reach the server. Check your internet connection.", 0);
+    }
+
+    if (!response.ok) {
+      const payload = await response.json().catch(() => null);
+      if (response.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+      throw new RequestError(payload?.error?.message ?? `Export failed (${response.status})`, response.status);
+    }
+
+    return { blob: await response.blob(), fileName: fileNameFrom(response, `note.${format}`) };
+  },
 };
+
+// The server names the file after the note's title (in the Content-Disposition header).
+function fileNameFrom(response, fallback) {
+  const header = response.headers.get('Content-Disposition') ?? '';
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header);
+  if (encoded) return decodeURIComponent(encoded[1]);
+  const plain = /filename="([^"]+)"/i.exec(header);
+  return plain ? plain[1] : fallback;
+}
 
 export const sharesApi = {
   async get(token) {

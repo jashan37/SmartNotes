@@ -9,11 +9,13 @@ import {
   unshareNote,
   updateNote,
 } from '../controllers/note.controller.js';
+import { exportNote } from '../controllers/export.controller.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import aiRoutes from './ai.routes.js';
 import {
   createNoteBody,
+  exportNoteQuery,
   listNotesQuery,
   noteIdParams,
   updateNoteBody,
@@ -43,6 +45,9 @@ router
   .get(getShare)
   .post(shareNote)
   .delete(unshareNote);
+
+// Download a note as a file: /api/notes/:id/export?format=md
+router.get('/:id/export', validate({ params: noteIdParams, query: exportNoteQuery }), exportNote);
 
 // The AI assistant for a note: /api/notes/:id/ai
 router.use('/:id/ai', validate({ params: noteIdParams }), aiRoutes);
