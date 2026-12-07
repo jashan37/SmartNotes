@@ -27,9 +27,9 @@ export const updateNoteBody = z
   .strictObject({ content: editorDocument.optional(), pinned: z.boolean().optional() })
   .refine((body) => body.content !== undefined || body.pinned !== undefined, 'Send content or pinned');
 
-// Download a note as a file: ?format=md or ?format=txt
+// Download a note as a file: ?format=pdf, ?format=md or ?format=txt
 export const exportNoteQuery = z.object({
-  format: z.enum(['md', 'txt'], { error: 'format must be md or txt' }),
+  format: z.enum(['pdf', 'md', 'txt'], { error: 'format must be pdf, md or txt' }),
 });
 
 export const shareTokenParams = z.object({
