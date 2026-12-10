@@ -1004,3 +1004,75 @@ body.is-resizing .resize-handle:active {
   color: var(--text);
   font-size: 12px;
 }
+
+/* ==========================================================
+   Find in Note bar
+   ========================================================== */
+.find-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--separator);
+  background: var(--panel-bg);
+}
+
+.find-bar-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--text-secondary);
+}
+
+.find-bar-input {
+  flex: 1;
+  min-width: 0;
+  max-width: 280px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--separator);
+  border-radius: 7px;
+  outline: none;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.find-bar-input:focus {
+  border-color: var(--accent);
+}
+
+.find-bar-count {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.find-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--icon);
+}
+
+.find-bar-btn:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.find-bar-btn:disabled {
+  opacity: 0.35;
+}
+
+.find-bar-btn svg {
+  width: 15px;
+  height: 15px;
+}

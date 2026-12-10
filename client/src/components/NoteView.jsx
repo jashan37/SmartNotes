@@ -9,6 +9,7 @@ import { reportError } from '../utils/events.js';
 import { computeNoteStats } from '../utils/noteStats.js';
 import { formatNoteDate } from '../utils/platform.js';
 import AiPanel from './AiPanel.jsx';
+import FindBar from './FindBar.jsx';
 import TagBar from './TagBar.jsx';
 import Toolbar from './Toolbar.jsx';
 
@@ -101,6 +102,21 @@ export default function NoteView({
 
   // Photos, handwriting scans and dictation. `task` is shown in a small status pill.
   const [task, setTask] = useState(null);
+  const [findOpen, setFindOpen] = useState(false);
+
+  // Cmd/Ctrl+F opens Find in Note when editing or viewing the note.
+  useEffect(() => {
+    if (!editor) return undefined;
+    const onKeyDown = (event) => {
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === 'f') {
+        event.preventDefault();
+        setFindOpen(true);
+      }
+    };
+    const dom = editor.view.dom;
+    dom.addEventListener('keydown', onKeyDown);
+    return () => dom.removeEventListener('keydown', onKeyDown);
+  }, [editor]);
 
   const runTask = async (label, work) => {
     setTask(label);
@@ -173,9 +189,19 @@ export default function NoteView({
           locked={aiBusy}
           aiOpen={aiOpen}
           onToggleAi={onToggleAi}
+          findOpen={findOpen}
+          onToggleFind={() => setFindOpen((open) => !open)}
           onAddPhoto={addPhoto}
           onScanHandwriting={scanHandwriting}
           dictation={dictation}
+        />
+        <FindBar
+          editor={editor}
+          open={findOpen}
+          onClose={() => {
+            setFindOpen(false);
+            editor?.commands.focus();
+          }}
         />
         <main className={`note-scroll${aiBusy ? ' ai-writing' : ''}`} onMouseDown={handlePageMouseDown}>
           <article className="note-page" onMouseDown={handlePageMouseDown}>

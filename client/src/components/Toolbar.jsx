@@ -1,5 +1,5 @@
 import { useEditorState } from '@tiptap/react';
-import { ChevronLeft, Copy, Download, ImagePlus, Info, Link, Mic, Pin, PinOff, Share, Sparkles, SquarePen, Table, Trash } from 'lucide-react';
+import { ChevronLeft, Copy, Download, ImagePlus, Info, Link, Mic, Pin, PinOff, Search, Share, Sparkles, SquarePen, Table, Trash } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyStyle, insertTable } from '../editor/formatting.js';
 import ExportMenu from './ExportMenu.jsx';
@@ -28,6 +28,8 @@ export default function Toolbar({
   locked,
   aiOpen,
   onToggleAi,
+  findOpen,
+  onToggleFind,
   onAddPhoto,
   onScanHandwriting,
   dictation,
@@ -208,6 +210,10 @@ export default function Toolbar({
 
         <ToolbarButton label="Share a Copy" onClick={onShare} disabled={busy}>
           <Share />
+        </ToolbarButton>
+
+        <ToolbarButton label="Find in Note" keys="Mod+F" active={findOpen} onClick={onToggleFind} className="tb-btn hide-when-narrow">
+          <Search />
         </ToolbarButton>
 
         <span className="popover-anchor hide-when-narrow" ref={infoRef}>
