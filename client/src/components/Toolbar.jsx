@@ -1,5 +1,5 @@
 import { useEditorState } from '@tiptap/react';
-import { ChevronLeft, Copy, Download, ImagePlus, Link, Mic, Pin, PinOff, Share, Sparkles, SquarePen, Table, Trash } from 'lucide-react';
+import { ChevronLeft, Copy, Download, ImagePlus, Info, Link, Mic, Pin, PinOff, Share, Sparkles, SquarePen, Table, Trash } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyStyle, insertTable } from '../editor/formatting.js';
 import ExportMenu from './ExportMenu.jsx';
@@ -7,6 +7,7 @@ import FormatMenu from './FormatMenu.jsx';
 import { ChecklistIcon } from './icons.jsx';
 import LinkPopover from './LinkPopover.jsx';
 import MediaMenu from './MediaMenu.jsx';
+import NoteInfoMenu from './NoteInfoMenu.jsx';
 import Popover from './Popover.jsx';
 import TableMenu from './TableMenu.jsx';
 import ToolbarButton from './ToolbarButton.jsx';
@@ -14,6 +15,7 @@ import ToolbarButton from './ToolbarButton.jsx';
 // `locked` is true while the AI is editing the note: everything that changes the note is disabled.
 export default function Toolbar({
   editor,
+  note,
   onNewNote,
   onDuplicate,
   onDelete,
@@ -30,12 +32,13 @@ export default function Toolbar({
   onScanHandwriting,
   dictation,
 }) {
-  const [openPanel, setOpenPanel] = useState(null); // 'format' | 'table' | 'link' | 'media' | 'export' | null
+  const [openPanel, setOpenPanel] = useState(null); // 'format' | 'table' | 'link' | 'media' | 'export' | 'info' | null
   const formatRef = useRef(null);
   const tableRef = useRef(null);
   const linkRef = useRef(null);
   const mediaRef = useRef(null);
   const exportRef = useRef(null);
+  const infoRef = useRef(null);
 
   const state = useEditorState({
     editor,
@@ -206,6 +209,20 @@ export default function Toolbar({
         <ToolbarButton label="Share a Copy" onClick={onShare} disabled={busy}>
           <Share />
         </ToolbarButton>
+
+        <span className="popover-anchor hide-when-narrow" ref={infoRef}>
+          <ToolbarButton
+            label="Note Info"
+            aria-haspopup="dialog"
+            aria-expanded={openPanel === 'info'}
+            onClick={() => togglePanel('info')}
+          >
+            <Info />
+          </ToolbarButton>
+          <Popover open={openPanel === 'info'} onClose={closePanel} anchorRef={infoRef} label="Note Info">
+            <NoteInfoMenu editor={editor} note={note} />
+          </Popover>
+        </span>
 
         <span className="toolbar-divider" aria-hidden="true" />
 

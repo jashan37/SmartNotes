@@ -1,4 +1,4 @@
-import { EditorContent, useEditor } from '@tiptap/react';
+import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import { LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { mediaApi } from '../api/media.js';
@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext.jsx';
 import { extensions } from '../editor/extensions/index.js';
 import { useSpeechInput } from '../hooks/useSpeechInput.js';
 import { reportError } from '../utils/events.js';
+import { computeNoteStats } from '../utils/noteStats.js';
 import { formatNoteDate } from '../utils/platform.js';
 import AiPanel from './AiPanel.jsx';
 import TagBar from './TagBar.jsx';
@@ -141,6 +142,11 @@ export default function NoteView({
     if (aiBusy && dictating) stopDictation();
   }, [aiBusy, dictating, stopDictation]);
 
+  const wordStats = useEditorState({
+    editor,
+    selector: ({ editor: e }) => computeNoteStats(e ? e.getText() : ''),
+  });
+
   // Clicking the empty space below the text puts the cursor at the end, like a paper page.
   const handlePageMouseDown = (event) => {
     if (event.target === event.currentTarget && editor.isEditable) {
@@ -154,6 +160,7 @@ export default function NoteView({
       <div className="note-view">
         <Toolbar
           editor={editor}
+          note={note}
           onNewNote={onNewNote}
           onDuplicate={onDuplicate}
           onDelete={onDelete}
@@ -172,7 +179,12 @@ export default function NoteView({
         />
         <main className={`note-scroll${aiBusy ? ' ai-writing' : ''}`} onMouseDown={handlePageMouseDown}>
           <article className="note-page" onMouseDown={handlePageMouseDown}>
-            <p className="note-date">{formatNoteDate(note.updatedAt)}</p>
+            <p className="note-date">
+              {formatNoteDate(note.updatedAt)}
+              {wordStats.words > 0 && (
+                <span> · {wordStats.words.toLocaleString()} {wordStats.words === 1 ? 'word' : 'words'} · {wordStats.readingMinutes} min read</span>
+              )}
+            </p>
             <TagBar tags={note.tags} onChange={onChangeTags} disabled={busy || aiBusy} />
             <EditorContent editor={editor} />
           </article>
