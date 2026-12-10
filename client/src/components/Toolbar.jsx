@@ -1,5 +1,5 @@
 import { useEditorState } from '@tiptap/react';
-import { ChevronLeft, Download, ImagePlus, Link, Mic, Pin, PinOff, Share, Sparkles, SquarePen, Table, Trash } from 'lucide-react';
+import { ChevronLeft, Copy, Download, ImagePlus, Link, Mic, Pin, PinOff, Share, Sparkles, SquarePen, Table, Trash } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyStyle, insertTable } from '../editor/formatting.js';
 import ExportMenu from './ExportMenu.jsx';
@@ -15,6 +15,7 @@ import ToolbarButton from './ToolbarButton.jsx';
 export default function Toolbar({
   editor,
   onNewNote,
+  onDuplicate,
   onDelete,
   onTogglePin,
   pinned,
@@ -99,6 +100,10 @@ export default function Toolbar({
       <div className="toolbar-group">
         <ToolbarButton label="New Note" onClick={onNewNote} disabled={busy || locked} className="tb-btn hide-when-narrow">
           <SquarePen />
+        </ToolbarButton>
+
+        <ToolbarButton label="Duplicate Note" onClick={onDuplicate} disabled={busy || locked} className="tb-btn hide-when-narrow">
+          <Copy />
         </ToolbarButton>
 
         <span className="popover-anchor" ref={formatRef}>

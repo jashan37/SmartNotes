@@ -86,6 +86,11 @@ export const notesApi = {
     await request(`${BASE}/${id}`, { method: 'DELETE' });
   },
 
+  async duplicate(id) {
+    const { data } = await request(`${BASE}/${id}/duplicate`, { method: 'POST' });
+    return data;
+  },
+
   // ---- Share a copy ----
   async getShare(id) {
     return (await request(`${BASE}/${id}/share`)).data;

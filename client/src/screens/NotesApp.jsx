@@ -215,6 +215,15 @@ export default function NotesApp({ noteId }) {
       refreshTags();
     });
 
+  const duplicateNote = () =>
+    runAction(async () => {
+      await autosave.flush();
+      const copy = await notesApi.duplicate(note.id);
+      setNotes((list) => upsertSorted(list, summaryFromNote(copy)));
+      setNote(copy);
+      navigate(`/notes/${copy.id}`);
+    });
+
   const bannerMessage = actionError ?? (autosave.status === 'error' ? `Changes not saved yet. ${autosave.error}` : null);
   const showList = !isPhone || !noteId;
   const showNote = !isPhone || Boolean(noteId);
@@ -227,6 +236,7 @@ export default function NotesApp({ noteId }) {
         note={note}
         onChange={autosave.schedule}
         onNewNote={newNote}
+        onDuplicate={duplicateNote}
         onDelete={() => setConfirmingDelete(true)}
         onTogglePin={togglePin}
         onChangeTags={updateTags}

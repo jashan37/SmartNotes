@@ -100,6 +100,35 @@ export async function updateNote(req, res) {
   res.json({ success: true, data: note });
 }
 
+// Deep-clone a note's TipTap content and append " (Copy)" to the first text line if present.
+function withCopyTitle(content) {
+  const cloned = structuredClone(content);
+  if (!Array.isArray(cloned?.content)) return cloned;
+  for (const block of cloned.content) {
+    if (!Array.isArray(block?.content)) continue;
+    const textNodes = block.content.filter((node) => node?.type === 'text' && typeof node.text === 'string' && node.text.trim());
+    if (textNodes.length > 0) {
+      const last = textNodes.at(-1);
+      last.text = `${last.text} (Copy)`;
+      break;
+    }
+  }
+  return cloned;
+}
+
+// POST /api/notes/:id/duplicate
+export async function duplicateNote(req, res) {
+  const source = await findOwnNote(req);
+  const copy = await Note.create({
+    owner: req.user._id,
+    content: withCopyTitle(source.content),
+    tags: source.tags ?? [],
+    pinned: false,
+  });
+
+  res.status(201).location(`/api/notes/${copy.id}`).json({ success: true, data: copy });
+}
+
 // DELETE /api/notes/:id  (also deletes its AI chat, its shared link and photos nothing else uses)
 export async function deleteNote(req, res) {
   const note = await findOwnNote(req);

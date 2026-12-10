@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   createNote,
   deleteNote,
+  duplicateNote,
   getNote,
   getShare,
   listNotes,
@@ -40,6 +41,8 @@ router
   .get(getNote)
   .patch(validate({ body: updateNoteBody }), updateNote)
   .delete(deleteNote);
+
+router.post('/:id/duplicate', validate({ params: noteIdParams }), duplicateNote);
 
 // Share a copy: /api/notes/:id/share
 router

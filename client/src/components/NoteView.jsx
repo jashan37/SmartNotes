@@ -59,6 +59,7 @@ export default function NoteView({
   note,
   onChange,
   onNewNote,
+  onDuplicate,
   onDelete,
   onTogglePin,
   onChangeTags,
@@ -154,6 +155,7 @@ export default function NoteView({
         <Toolbar
           editor={editor}
           onNewNote={onNewNote}
+          onDuplicate={onDuplicate}
           onDelete={onDelete}
           onTogglePin={onTogglePin}
           pinned={note.pinned}
