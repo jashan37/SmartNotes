@@ -5,6 +5,7 @@ import {
   getNote,
   getShare,
   listNotes,
+  listTags,
   shareNote,
   unshareNote,
   updateNote,
@@ -30,6 +31,8 @@ router
   .route('/')
   .get(validate({ query: listNotesQuery }), listNotes)
   .post(validate({ body: createNoteBody }), createNote);
+
+router.get('/tags', listTags);
 
 router
   .route('/:id')
