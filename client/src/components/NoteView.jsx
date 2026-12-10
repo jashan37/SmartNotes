@@ -8,6 +8,7 @@ import { useSpeechInput } from '../hooks/useSpeechInput.js';
 import { reportError } from '../utils/events.js';
 import { formatNoteDate } from '../utils/platform.js';
 import AiPanel from './AiPanel.jsx';
+import TagBar from './TagBar.jsx';
 import Toolbar from './Toolbar.jsx';
 
 const altFromFilename = (name = '') => name.replace(/\.[^.]+$/, '');
@@ -60,6 +61,7 @@ export default function NoteView({
   onNewNote,
   onDelete,
   onTogglePin,
+  onChangeTags,
   onShare,
   onExport,
   onBack,
@@ -169,6 +171,7 @@ export default function NoteView({
         <main className={`note-scroll${aiBusy ? ' ai-writing' : ''}`} onMouseDown={handlePageMouseDown}>
           <article className="note-page" onMouseDown={handlePageMouseDown}>
             <p className="note-date">{formatNoteDate(note.updatedAt)}</p>
+            <TagBar tags={note.tags} onChange={onChangeTags} disabled={busy || aiBusy} />
             <EditorContent editor={editor} />
           </article>
         </main>

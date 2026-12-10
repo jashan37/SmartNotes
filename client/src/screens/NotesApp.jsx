@@ -44,6 +44,8 @@ export default function NotesApp({ noteId }) {
 
   const [notes, setNotes] = useState(null); // sidebar summaries
   const [query, setQuery] = useState('');
+  const [selectedTag, setSelectedTag] = useState('');
+  const [tags, setTags] = useState([]);
   const [note, setNote] = useState(null); // the open note
   const [noteError, setNoteError] = useState(null);
   const [actionError, setActionError] = useState(null);
@@ -75,12 +77,16 @@ export default function NotesApp({ noteId }) {
     }
   };
 
-  // Load the list, or search (typing is debounced).
+  const refreshTags = useCallback(() => {
+    notesApi.listTags().then(setTags, () => {});
+  }, []);
+
+  // Load the list, or search / filter by tag (typing is debounced).
   useEffect(() => {
     let cancelled = false;
     const timer = setTimeout(
       () =>
-        ((query ? null : takePrefetched('list')) ?? notesApi.list({ q: query })).then(
+        ((query || selectedTag ? null : takePrefetched('list')) ?? notesApi.list({ q: query, tag: selectedTag })).then(
           (list) => !cancelled && setNotes(list),
           (err) => !cancelled && setActionError(err.message),
         ),
@@ -90,12 +96,16 @@ export default function NotesApp({ noteId }) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, selectedTag]);
+
+  useEffect(() => {
+    refreshTags();
+  }, [refreshTags]);
 
   // On a computer, open the most recent note when none is in the address bar.
   useEffect(() => {
-    if (!noteId && !isPhone && notes?.length && !query) navigate(`/notes/${notes[0].id}`, { replace: true });
-  }, [noteId, isPhone, notes, query]);
+    if (!noteId && !isPhone && notes?.length && !query && !selectedTag) navigate(`/notes/${notes[0].id}`, { replace: true });
+  }, [noteId, isPhone, notes, query, selectedTag]);
 
   // Open the note named in the address bar.
   useEffect(() => {
@@ -159,6 +169,7 @@ export default function NotesApp({ noteId }) {
       await autosave.flush();
       const created = await notesApi.create();
       setQuery('');
+      setSelectedTag('');
       setNotes((list) => upsertSorted(list, summaryFromNote(created)));
       setNote(created);
       navigate(`/notes/${created.id}`);
@@ -184,6 +195,7 @@ export default function NotesApp({ noteId }) {
       setNotes(remaining);
       setNote(null);
       refresh(); // its photos no longer count against storage
+      refreshTags();
       navigate(!isPhone && remaining.length ? `/notes/${remaining[0].id}` : '/', { replace: true });
     });
   };
@@ -193,6 +205,14 @@ export default function NotesApp({ noteId }) {
       const updated = await notesApi.setPinned(note.id, !note.pinned);
       setNote((current) => ({ ...current, pinned: updated.pinned }));
       setNotes((list) => upsertSorted(list, summaryFromNote(updated)));
+    });
+
+  const updateTags = (nextTags) =>
+    runAction(async () => {
+      const updated = await notesApi.setTags(note.id, nextTags);
+      setNote((current) => ({ ...current, tags: updated.tags }));
+      setNotes((list) => upsertSorted(list, summaryFromNote(updated)));
+      refreshTags();
     });
 
   const bannerMessage = actionError ?? (autosave.status === 'error' ? `Changes not saved yet. ${autosave.error}` : null);
@@ -209,6 +229,7 @@ export default function NotesApp({ noteId }) {
         onNewNote={newNote}
         onDelete={() => setConfirmingDelete(true)}
         onTogglePin={togglePin}
+        onChangeTags={updateTags}
         onShare={() => setSharing(true)}
         onExport={exportNote}
         onBack={isPhone ? backToList : undefined}
@@ -260,6 +281,9 @@ export default function NotesApp({ noteId }) {
           selectedId={noteId}
           query={query}
           onQueryChange={setQuery}
+          tags={tags}
+          selectedTag={selectedTag}
+          onSelectTag={setSelectedTag}
           onSelect={selectNote}
           onNewNote={newNote}
           busy={busy || aiBusy}
