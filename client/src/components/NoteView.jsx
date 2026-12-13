@@ -1,4 +1,4 @@
-import { EditorContent, useEditor } from '@tiptap/react';
+import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import { LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { mediaApi } from '../api/media.js';
@@ -6,8 +6,11 @@ import { useAuth } from '../auth/AuthContext.jsx';
 import { extensions } from '../editor/extensions/index.js';
 import { useSpeechInput } from '../hooks/useSpeechInput.js';
 import { reportError } from '../utils/events.js';
+import { computeNoteStats } from '../utils/noteStats.js';
 import { formatNoteDate } from '../utils/platform.js';
 import AiPanel from './AiPanel.jsx';
+import FindBar from './FindBar.jsx';
+import TagBar from './TagBar.jsx';
 import Toolbar from './Toolbar.jsx';
 
 const altFromFilename = (name = '') => name.replace(/\.[^.]+$/, '');
@@ -58,8 +61,10 @@ export default function NoteView({
   note,
   onChange,
   onNewNote,
+  onDuplicate,
   onDelete,
   onTogglePin,
+  onChangeTags,
   onShare,
   onExport,
   onBack,
@@ -97,6 +102,21 @@ export default function NoteView({
 
   // Photos, handwriting scans and dictation. `task` is shown in a small status pill.
   const [task, setTask] = useState(null);
+  const [findOpen, setFindOpen] = useState(false);
+
+  // Cmd/Ctrl+F opens Find in Note when editing or viewing the note.
+  useEffect(() => {
+    if (!editor) return undefined;
+    const onKeyDown = (event) => {
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === 'f') {
+        event.preventDefault();
+        setFindOpen(true);
+      }
+    };
+    const dom = editor.view.dom;
+    dom.addEventListener('keydown', onKeyDown);
+    return () => dom.removeEventListener('keydown', onKeyDown);
+  }, [editor]);
 
   const runTask = async (label, work) => {
     setTask(label);
@@ -138,6 +158,11 @@ export default function NoteView({
     if (aiBusy && dictating) stopDictation();
   }, [aiBusy, dictating, stopDictation]);
 
+  const wordStats = useEditorState({
+    editor,
+    selector: ({ editor: e }) => computeNoteStats(e ? e.getText() : ''),
+  });
+
   // Clicking the empty space below the text puts the cursor at the end, like a paper page.
   const handlePageMouseDown = (event) => {
     if (event.target === event.currentTarget && editor.isEditable) {
@@ -151,7 +176,9 @@ export default function NoteView({
       <div className="note-view">
         <Toolbar
           editor={editor}
+          note={note}
           onNewNote={onNewNote}
+          onDuplicate={onDuplicate}
           onDelete={onDelete}
           onTogglePin={onTogglePin}
           pinned={note.pinned}
@@ -162,13 +189,29 @@ export default function NoteView({
           locked={aiBusy}
           aiOpen={aiOpen}
           onToggleAi={onToggleAi}
+          findOpen={findOpen}
+          onToggleFind={() => setFindOpen((open) => !open)}
           onAddPhoto={addPhoto}
           onScanHandwriting={scanHandwriting}
           dictation={dictation}
         />
+        <FindBar
+          editor={editor}
+          open={findOpen}
+          onClose={() => {
+            setFindOpen(false);
+            editor?.commands.focus();
+          }}
+        />
         <main className={`note-scroll${aiBusy ? ' ai-writing' : ''}`} onMouseDown={handlePageMouseDown}>
           <article className="note-page" onMouseDown={handlePageMouseDown}>
-            <p className="note-date">{formatNoteDate(note.updatedAt)}</p>
+            <p className="note-date">
+              {formatNoteDate(note.updatedAt)}
+              {wordStats.words > 0 && (
+                <span> · {wordStats.words.toLocaleString()} {wordStats.words === 1 ? 'word' : 'words'} · {wordStats.readingMinutes} min read</span>
+              )}
+            </p>
+            <TagBar tags={note.tags} onChange={onChangeTags} disabled={busy || aiBusy} />
             <EditorContent editor={editor} />
           </article>
         </main>

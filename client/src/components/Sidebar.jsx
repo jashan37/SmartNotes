@@ -59,6 +59,14 @@ function NoteRow({ note, selected, onSelect }) {
             <time dateTime={note.updatedAt}>{rowDate(note.updatedAt)}</time>
             <span className="note-row-snippet">{note.snippet || 'No additional text'}</span>
           </span>
+          {note.tags?.length > 0 && (
+            <span className="note-row-tags">
+              {note.tags.slice(0, 3).map((tag) => (
+                <span key={tag} className="note-row-tag">#{tag}</span>
+              ))}
+              {note.tags.length > 3 && <span className="note-row-tag">+{note.tags.length - 3}</span>}
+            </span>
+          )}
         </span>
         {note.thumbnail && <img className="note-row-thumb" src={note.thumbnail} alt="" loading="lazy" />}
       </button>
@@ -66,10 +74,24 @@ function NoteRow({ note, selected, onSelect }) {
   );
 }
 
-// The notes list: brand, new note, search, grouped notes and the account menu.
-export default function Sidebar({ notes, selectedId, query, onQueryChange, onSelect, onNewNote, busy, onBeforeSignOut, style }) {
+// The notes list: brand, new note, search, tag filters, grouped notes and the account menu.
+export default function Sidebar({
+  notes,
+  selectedId,
+  query,
+  onQueryChange,
+  tags = [],
+  selectedTag = '',
+  onSelectTag,
+  onSelect,
+  onNewNote,
+  busy,
+  onBeforeSignOut,
+  style,
+}) {
   const searching = query.trim().length > 0;
-  const groups = notes ? groupNotes(notes, searching) : [];
+  const filtering = searching || Boolean(selectedTag);
+  const groups = notes ? groupNotes(notes, filtering) : [];
 
   return (
     <aside className="sidebar" style={style} aria-label="Notes">
@@ -99,10 +121,29 @@ export default function Sidebar({ notes, selectedId, query, onQueryChange, onSel
         )}
       </div>
 
+      {tags.length > 0 && (
+        <div className="tag-filter-bar" role="region" aria-label="Filter by tag">
+          {tags.map((tag) => {
+            const active = selectedTag === tag.name;
+            return (
+              <button
+                key={tag.name}
+                type="button"
+                className={`tag-filter-pill${active ? ' is-active' : ''}`}
+                aria-pressed={active}
+                onClick={() => onSelectTag?.(active ? '' : tag.name)}
+              >
+                #{tag.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <nav className="note-list">
         {!notes && <p className="note-list-empty">Loading…</p>}
         {notes && groups.length === 0 && (
-          <p className="note-list-empty">{searching ? 'No matching notes' : 'No notes yet. Tap the pencil to write one.'}</p>
+          <p className="note-list-empty">{filtering ? 'No matching notes' : 'No notes yet. Tap the pencil to write one.'}</p>
         )}
         {groups.map((group) => (
           <section key={group.label} className="note-group">

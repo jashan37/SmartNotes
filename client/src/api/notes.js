@@ -44,10 +44,16 @@ const BASE = '/api/notes';
 
 export const notesApi = {
   // Note summaries for the sidebar: pinned first, then newest first.
-  async list({ q = '', limit = 100 } = {}) {
+  async list({ q = '', tag = '', limit = 100 } = {}) {
     const params = new URLSearchParams({ limit: String(limit) });
     if (q.trim()) params.set('q', q.trim());
+    if (tag.trim()) params.set('tag', tag.trim().toLowerCase());
     const { data } = await request(`${BASE}?${params}`);
+    return data;
+  },
+
+  async listTags() {
+    const { data } = await request(`${BASE}/tags`);
     return data;
   },
 
@@ -71,8 +77,18 @@ export const notesApi = {
     return data;
   },
 
+  async setTags(id, tags) {
+    const { data } = await request(`${BASE}/${id}`, { method: 'PATCH', body: { tags } });
+    return data;
+  },
+
   async remove(id) {
     await request(`${BASE}/${id}`, { method: 'DELETE' });
+  },
+
+  async duplicate(id) {
+    const { data } = await request(`${BASE}/${id}/duplicate`, { method: 'POST' });
+    return data;
   },
 
   // ---- Share a copy ----
@@ -149,6 +165,7 @@ export function summaryFromNote(note) {
     title: note.title,
     snippet: (rest[0] ?? '').slice(0, 160),
     pinned: Boolean(note.pinned),
+    tags: note.tags ?? [],
     thumbnail: note.fileIds?.[0] ? `/api/uploads/${note.fileIds[0]}` : null,
     createdAt: note.createdAt,
     updatedAt: note.updatedAt,

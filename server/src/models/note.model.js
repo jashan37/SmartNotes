@@ -11,6 +11,7 @@ const noteSchema = new mongoose.Schema(
   {
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     pinned: { type: Boolean, default: false },
+    tags: { type: [String], default: [] },
     // The rich-text document exactly as the editor (TipTap) produces it, stored as JSON.
     content: {
       type: mongoose.Schema.Types.Mixed,
@@ -48,6 +49,7 @@ noteSchema.pre('save', function syncDerivedText() {
 
 // Each user's notes are listed pinned first, then newest first.
 noteSchema.index({ owner: 1, pinned: -1, updatedAt: -1 });
+noteSchema.index({ owner: 1, tags: 1 });
 noteSchema.index({ fileIds: 1 });
 
 export const Note = mongoose.model('Note', noteSchema);

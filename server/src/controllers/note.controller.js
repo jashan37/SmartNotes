@@ -13,6 +13,7 @@ function toSummary(note) {
     title: note.title,
     snippet: snippetOf(note.plainText, note.title),
     pinned: note.pinned,
+    tags: note.tags ?? [],
     thumbnail: note.fileIds?.[0] ? `/api/uploads/${note.fileIds[0]}` : null,
     createdAt: note.createdAt,
     updatedAt: note.updatedAt,
@@ -29,11 +30,12 @@ async function findOwnNote(req) {
 // The link's path; the browser puts its own address in front (works behind proxies and in development).
 const sharePath = (token) => `/s/${token}`;
 
-// GET /api/notes?q=&page=&limit=
+// GET /api/notes?q=&tag=&page=&limit=
 export async function listNotes(req, res) {
-  const { q, page, limit } = req.validated.query;
+  const { q, tag, page, limit } = req.validated.query;
 
   const filter = { owner: req.user._id };
+  if (tag) filter.tags = tag;
   if (q) {
     const pattern = new RegExp(escapeRegex(q), 'i');
     filter.$or = [{ title: pattern }, { plainText: pattern }];
@@ -41,7 +43,7 @@ export async function listNotes(req, res) {
 
   const [notes, total] = await Promise.all([
     Note.find(filter)
-      .select('title plainText pinned fileIds createdAt updatedAt')
+      .select('title plainText pinned tags fileIds createdAt updatedAt')
       .sort({ pinned: -1, updatedAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit),
@@ -55,6 +57,18 @@ export async function listNotes(req, res) {
   });
 }
 
+// GET /api/notes/tags
+export async function listTags(req, res) {
+  const rows = await Note.aggregate([
+    { $match: { owner: req.user._id, tags: { $exists: true, $ne: [] } } },
+    { $unwind: '$tags' },
+    { $group: { _id: '$tags', count: { $sum: 1 } } },
+    { $sort: { count: -1, _id: 1 } },
+    { $project: { _id: 0, name: '$_id', count: 1 } },
+  ]);
+  res.json({ success: true, data: rows });
+}
+
 // GET /api/notes/:id
 export async function getNote(req, res) {
   res.json({ success: true, data: await findOwnNote(req) });
@@ -62,23 +76,57 @@ export async function getNote(req, res) {
 
 // POST /api/notes
 export async function createNote(req, res) {
-  const { content } = req.validated.body;
-  const note = await Note.create({ owner: req.user._id, ...(content && { content }) });
+  const { content, tags } = req.validated.body;
+  const note = await Note.create({
+    owner: req.user._id,
+    ...(content && { content }),
+    ...(tags && { tags }),
+  });
 
   res.status(201).location(`/api/notes/${note.id}`).json({ success: true, data: note });
 }
 
-// PATCH /api/notes/:id   { content } and/or { pinned }
+// PATCH /api/notes/:id   { content }, { pinned }, and/or { tags }
 export async function updateNote(req, res) {
   const note = await findOwnNote(req);
-  const { content, pinned } = req.validated.body;
+  const { content, pinned, tags } = req.validated.body;
 
   if (content) note.content = content;
   if (pinned !== undefined) note.pinned = pinned;
+  if (tags !== undefined) note.tags = tags;
 
-  // Pinning isn't an edit: like Apple Notes, it doesn't change the note's date.
+  // Pinning and tagging aren't content edits: like Apple Notes, they don't change the note's date.
   await note.save({ timestamps: Boolean(content) });
   res.json({ success: true, data: note });
+}
+
+// Deep-clone a note's TipTap content and append " (Copy)" to the first text line if present.
+function withCopyTitle(content) {
+  const cloned = structuredClone(content);
+  if (!Array.isArray(cloned?.content)) return cloned;
+  for (const block of cloned.content) {
+    if (!Array.isArray(block?.content)) continue;
+    const textNodes = block.content.filter((node) => node?.type === 'text' && typeof node.text === 'string' && node.text.trim());
+    if (textNodes.length > 0) {
+      const last = textNodes.at(-1);
+      last.text = `${last.text} (Copy)`;
+      break;
+    }
+  }
+  return cloned;
+}
+
+// POST /api/notes/:id/duplicate
+export async function duplicateNote(req, res) {
+  const source = await findOwnNote(req);
+  const copy = await Note.create({
+    owner: req.user._id,
+    content: withCopyTitle(source.content),
+    tags: source.tags ?? [],
+    pinned: false,
+  });
+
+  res.status(201).location(`/api/notes/${copy.id}`).json({ success: true, data: copy });
 }
 
 // DELETE /api/notes/:id  (also deletes its AI chat, its shared link and photos nothing else uses)

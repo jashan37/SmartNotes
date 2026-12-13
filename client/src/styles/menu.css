@@ -254,3 +254,33 @@
 .text-color-blue       { color: var(--tc-blue); }
 .text-color-purple     { color: var(--tc-purple); }
 .text-color-gray       { color: var(--tc-gray); }
+
+/* Note Info (statistics) popover */
+.note-info-menu {
+  width: 240px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.note-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.note-info-row strong {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.note-info-divider {
+  padding-top: 8px;
+  border-top: 1px solid var(--separator);
+}

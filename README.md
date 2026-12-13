@@ -30,8 +30,8 @@ SmartNotes is a full-stack notes app in the style of Apple Notes. Each user has 
 
 | Area | What you can do |
 | --- | --- |
-| **Notes** | Sign up and keep private notes · search · pin · date sections (Today, Yesterday, Previous 7 Days…) · autosave while typing · resizable panels · phone layout |
-| **Editor** | Title, heading and body styles · bulleted, dashed, numbered lists and checklists · tables · links · Mermaid diagrams · colours, highlights and fonts · photos by choosing, pasting or dragging |
+| **Notes** | Sign up and keep private notes · search · tags & tag filtering · pin · duplicate · date sections (Today, Yesterday, Previous 7 Days…) · autosave while typing · resizable panels · phone layout |
+| **Editor** | Title, heading and body styles · bulleted, dashed, numbered lists and checklists · tables · links · Mermaid diagrams · colours, highlights and fonts · photos by choosing, pasting or dragging · find in note (`Cmd/Ctrl+F`) · live word count, reading time & note info |
 | **Input** | **Scan Handwriting** turns a photo of handwritten notes into editable text · **Dictation** types what you say |
 | **AI assistant** | Writes, rewrites, summarises and formats the note, changing only what you ask · works on selected text · researches Wikipedia and web pages with sources · adds tables, checklists, diagrams and photos · voice input and spoken replies · every request can be undone |
 | **Sharing** | **Share a Copy** creates a read-only link to a snapshot of the note, which others can save to their own notes |
